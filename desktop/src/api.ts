@@ -250,7 +250,13 @@ export type SimulationRequest = {
   goalBasis: ValueBasis | null;
   withdrawalRate: string | null;
   withdrawalAmount: string | null;
+  events?: EventRequest[] | null;
 };
+
+export type LifeEventKind = 'DEPOSIT' | 'WITHDRAWAL' | 'CONTRIBUTION_CHANGE';
+
+/** A date (only the month counts) and what happens: money in, money out, or a new monthly contribution. */
+export type EventRequest = { accountId: number | null; date: string; kind: LifeEventKind; amount: string };
 
 export type SimPoint = {
   month: number;

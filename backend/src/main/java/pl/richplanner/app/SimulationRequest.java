@@ -3,6 +3,7 @@ package pl.richplanner.app;
 import java.math.BigDecimal;
 import java.util.List;
 import pl.richplanner.domain.scenario.StartMode;
+import pl.richplanner.domain.simulation.LifeEvent;
 import pl.richplanner.domain.simulation.ValueBasis;
 
 /**
@@ -22,6 +23,8 @@ import pl.richplanner.domain.simulation.ValueBasis;
  * @param goalAmount      optional target for the total, checked on {@code goalBasis} (default NOMINAL)
  * @param withdrawalRate  optional yearly withdrawal as a share of the final portfolio
  * @param withdrawalAmount optional one-off withdrawal from the final portfolio, split by account value
+ * @param events          life events (one-off deposits and withdrawals, changes of the monthly contribution) on
+ *                        given dates; null means none
  */
 public record SimulationRequest(
         StartMode startMode,
@@ -41,7 +44,40 @@ public record SimulationRequest(
         BigDecimal goalAmount,
         ValueBasis goalBasis,
         BigDecimal withdrawalRate,
-        BigDecimal withdrawalAmount) {
+        BigDecimal withdrawalAmount,
+        List<EventRequest> events) {
+
+    /** Without life events. */
+    public SimulationRequest(
+            StartMode startMode,
+            List<AccountSettings> accounts,
+            BigDecimal initialCapital,
+            BigDecimal initialCostBasis,
+            String startDate,
+            BigDecimal monthlyContribution,
+            BigDecimal annualContributionGrowth,
+            BigDecimal annualReturn,
+            BigDecimal conservativeReturn,
+            BigDecimal optimisticReturn,
+            BigDecimal annualInflation,
+            BigDecimal annualFee,
+            Integer horizonMonths,
+            BigDecimal taxRate,
+            BigDecimal goalAmount,
+            ValueBasis goalBasis,
+            BigDecimal withdrawalRate,
+            BigDecimal withdrawalAmount) {
+        this(startMode, accounts, initialCapital, initialCostBasis, startDate, monthlyContribution,
+                annualContributionGrowth, annualReturn, conservativeReturn, optimisticReturn, annualInflation, annualFee,
+                horizonMonths, taxRate, goalAmount, goalBasis, withdrawalRate, withdrawalAmount, null);
+    }
+
+    /**
+     * A life event on a date (ISO, only the month matters; it must be after the start date and within the horizon).
+     * In PORTFOLIO mode {@code accountId} says which account it concerns; it may be null when only one account is
+     * simulated. In MANUAL mode it is ignored.
+     */
+    public record EventRequest(Long accountId, String date, LifeEvent.Kind kind, BigDecimal amount) {}
 
     /**
      * One account's own assumptions. A null field falls back to the request's default.
