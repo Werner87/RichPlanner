@@ -15,3 +15,6 @@ desktop/build/jre/
 
 # Check against the owner's own broker reports (real account numbers and balances): local only.
 backend/src/test/java/pl/richplanner/infra/xlsx/RealReportsTest.java
+
+# Owner-only notes (never published)
+NOTATKI-TWORCY.md

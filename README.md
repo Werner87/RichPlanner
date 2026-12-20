@@ -1,112 +1,67 @@
-# RichPlanner – Financial Freedom Simulator
+# RichPlanner
 
-Lokalna aplikacja desktopowa (Windows) do symulowania przyszłego majątku na podstawie rzeczywistego
-portfela z raportów XTB. Działa offline, bez kont i kluczy API. Jedyny wyjątek to pobieranie cen
-historycznych na wyraźne polecenie użytkownika (przez bramkę sieci w backendzie, tylko na czas pobrania).
-Okno aplikacji samo nigdy nie łączy się z internetem.
+Lokalna aplikacja na Windows do kontrolowania, analizowania i symulowania własnych finansów. Opiera się na
+rzeczywistym portfelu wczytanym z raportów XTB i pokazuje, jak mógłby urosnąć majątek przy różnych założeniach.
 
-## Architektura
+Wszystko dzieje się na Twoim komputerze. Nie ma kont, rejestracji ani chmury, a dane nigdy nie są wysyłane
+w internet.
 
-```
-desktop/   Electron + React + TypeScript + ECharts   (warstwa wizualna)
-backend/   Java 21, Maven                            (domena, import XLSX, SQLite, API)
-```
+## Pobieranie i instalacja
 
-Backend jest procesem potomnym Electrona. Nasłuchuje wyłącznie na `127.0.0.1` na losowym porcie,
-a każde żądanie wymaga tokenu sesji generowanego przy starcie. Zamyka się, gdy zamknie się Electron.
+1. Wejdź na stronę [najnowszego wydania](https://github.com/Werner87/RichPlanner/releases/latest) i pobierz plik
+   `RichPlanner-Setup-….exe`.
+2. Uruchom go i wybierz folder instalacji. Java ani nic dodatkowego nie jest potrzebne, wszystko jest w środku.
+3. Wymagany jest 64-bitowy Windows 10 lub 11.
 
-Pakiety backendu (`pl.richplanner`): `api` (HTTP), `domain` (silnik symulacji, podatki; bez zależności od
-UI i bazy), a w kolejnych etapach `app` (serwisy) i `infra` (SQLite, Apache POI).
+Instalator nie jest podpisany cyfrowo, więc Windows może pokazać ostrzeżenie SmartScreen o nieznanym wydawcy. Wybierz
+„Więcej informacji”, a potem „Uruchom mimo to”.
 
-## Zasady obliczeń (zaimplementowane)
+## Co potrafi
 
-- Pieniądze to `BigDecimal`. Zaokrąglanie: kwoty do 2 miejsc `HALF_UP`, wartości pośrednie do 15 miejsc.
-  Zaokrągla się dopiero przy raportowaniu (`Rounding`).
-- Stopy roczne są efektywne. Miesięczny czynnik to `(1+r)^(1/12)`, liczony przez `StrictMath`,
-  więc wynik jest deterministyczny.
-- Kolejność w miesiącu: wpłata → wzrost → koszt (`opłata/12`). Inflacja służy tylko do wartości realnej
-  (dzielenie przez deflator), więc nie jest odejmowana dwa razy.
-- Wartości brutto i netto (po podatku) są zawsze osobnymi polami. Podatek to jawny model
-  (`TaxModel`), liczony od zysku względem bazy kosztowej.
+- **Import raportów XTB** (plik `.xlsx` albo archiwum `.zip`) z podglądem przed zapisem. Ten sam raport nie wejdzie
+  dwa razy, a nieznany typ operacji zatrzymuje import zamiast po cichu fałszować wyniki.
+- **Portfolio i Dashboard:** wartość majątku, wpłacony kapitał, zysk przed podatkiem, gotówka i pozycje. Kafelki
+  i wykresy możesz ukrywać i przestawiać, a wykresy mają widok kołowy, tabelę i wybór okresu.
+- **Symulator:** prognoza z Twojego portfela lub z wpisanych kwot. Uwzględnia wpłaty, stopę zwrotu, inflację,
+  koszty i podatek, a wynik pokazuje brutto, po podatku i realnie. Każde konto (np. IKE) ma własne ustawienia.
+- **Scenariusze:** zapisywanie, kopiowanie i porównywanie założeń, porównanie opcji dla wolnej gotówki oraz test
+  na danych historycznych instrumentu.
+- **Kopia zapasowa** w jednym pliku, przywracanie i czyszczenie danych.
+- Ciemny i jasny motyw, podpowiedzi przy trudniejszych pojęciach.
 
-## Uruchomienie (etapy 1–2)
+Prognozy są zawsze oznaczone jako prognozy i nigdy nie mieszają się z danymi rzeczywistymi z raportów.
 
-Backend (testy i jar):
+## Prywatność
+
+- Dane (baza, obrazy) leżą w folderze `%APPDATA%\richplanner-desktop` na Twoim komputerze.
+- Na co dzień aplikacja działa bez internetu. Połączenie włącza się wyłącznie na Twoje wyraźne polecenie i tylko na
+  czas jednej operacji: pobrania cen historycznych (wysyłany jest sam symbol instrumentu) oraz sprawdzenia
+  i pobrania aktualizacji. Przed każdą taką operacją aplikacja pyta o zgodę.
+- Raporty XTB nie są nigdzie wysyłane ani przechowywane poza bazą aplikacji.
+
+## Aktualizacje
+
+W menu „Aktualizacje” aplikacja sprawdza, czy jest nowsza wersja, i po Twojej zgodzie pobiera ją, instaluje i
+uruchamia się ponownie. Przed instalacją zapisuje kopię awaryjną danych w folderze `backups-auto`. Pierwszą wersję
+z tą funkcją trzeba zainstalować ręcznie, kolejne aktualizują się z poziomu aplikacji.
+
+## Zastrzeżenie
+
+RichPlanner to narzędzie edukacyjne. Wyniki symulacji opierają się na założeniach, które sam wpisujesz, i nie są
+poradą finansową, inwestycyjną ani podatkową. Aplikacja nie jest powiązana z XTB.
+
+## Dla programistów
+
+Aplikacja składa się z backendu w Javie 21 (domena, import XLSX, SQLite, lokalne API) i interfejsu w Electron,
+React i TypeScript z wykresami ECharts.
 
 ```powershell
 cd backend
-mvn test
 mvn package
-```
-
-Desktop (wymaga Node.js; Java 21 w `PATH` albo zmienna `RICHPLANNER_JAVA`):
-
-```powershell
-cd desktop
+cd ..\desktop
 npm install
 npm run dev
 ```
 
-`npm run dev` uruchamia Vite i Electron, który startuje `backend/target/richplanner-backend.jar`,
-więc najpierw wykonaj `mvn package`.
-
-## Plan etapów
-
-1. Szkielet projektu ✔
-2. Silnik symulacji, podatki, testy ✔
-3. Baza SQLite, migracje, repozytoria ✔ (schemat V1 w `backend/src/main/resources/db/migration`)
-4. Parser XLSX i ZIP raportów XTB, klasyfikacja operacji ✔ (`infra/xlsx`, `domain/report`)
-5. Import: podgląd, deduplikacja, transakcja, blokada nieznanych typów ✔ (`app/ImportService`; endpointy HTTP i ekran importu w etapie 7)
-6. Słownik instrumentów i walut (ISIN, waluta, karta instrumentu) ✔ (`app/InstrumentCatalogService`, migracja V2)
-7. Portfolio (UI) ✔ (API HTTP na Jackson, `PortfolioService`, ekrany Portfolio i Import, karta instrumentu)
-8. Dashboard (konfigurowalne kafelki) ✔ (widżety, wykresy ECharts, tabela jako alternatywa, układ w tabeli app_setting)
-9. Symulator (UI) ✔
-10. Scenariusze (w tym inwestowanie wolnej gotówki) ✔
-10a. Dane historyczne i test na historii (Yahoo Finance na żądanie lub plik CSV, migracja V3, bramka sieci) ✔
-11. Kopia zapasowa, przywracanie i instalator ✔ (kod gotowy; sam instalator nie był jeszcze zbudowany, patrz niżej)
-
-## Kopia zapasowa
-
-Ekran „Kopia zapasowa”: jeden plik `.zip` z bazą (VACUUM INTO, spójny także przy działającej aplikacji) i obrazami
-instrumentów. Przywracanie sprawdza plik (format, bezpieczne nazwy wpisów, `integrity_check`, wersję schematu),
-rozpakowuje go do `restore-pending`, a podmiana następuje przy starcie backendu. Poprzednie dane trafiają wtedy do
-`backups-auto` w katalogu danych (`%APPDATA%\richplanner-desktop`).
-
-## Instalator (Windows)
-
-Wymaga JDK 21 z `jmods` (np. Temurin 21) w `JAVA_HOME` i zbudowanego jara backendu:
-
-```powershell
-cd backend; mvn package
-cd ..\desktop; npm install; npm run dist
-```
-
-`npm run dist` buduje UI, własne okrojone środowisko Javy (`scripts/build-jre.ps1`, jlink, ok. 50 MB w
-`build/jre`) i instalator NSIS w `desktop/release`. Dzięki temu na komputerze odbiorcy nie trzeba instalować Javy.
-Instalator nie jest podpisany cyfrowo, więc Windows SmartScreen pokaże ostrzeżenie „nieznany wydawca”
-(Więcej informacji, Uruchom mimo to). Dane użytkownika zostają po odinstalowaniu aplikacji.
-
-## Wydania i aktualizacje
-
-Aplikacja aktualizuje się z wydań (Releases) repozytorium GitHub. Na co dzień działa offline. Przed każdym
-sprawdzeniem i pobraniem pyta o zgodę na połączenie z internetem (jak przy danych historycznych) i łączy się tylko z
-github.com, a po zakończeniu zamyka połączenie. Nie wysyła przy tym żadnych danych z aplikacji. Pobrana aktualizacja
-instaluje się sama: backend zapisuje najpierw kopię awaryjną danych w `backups-auto` (`before-update-*.zip`, zostaje
-pięć ostatnich), potem aplikacja się zamyka i uruchamia ponownie. Bez kopii awaryjnej instalacja się nie rozpoczyna.
-
-Wydanie nowej wersji:
-
-1. Podnieś wersję w `desktop/package.json` oraz w `backend/pom.xml` i `LocalApiServer.VERSION` (musi być wyższa od
-   poprzedniej, inaczej aplikacje nie zobaczą aktualizacji).
-2. Zbuduj: `cd backend; mvn package`, potem `cd ..\desktop; npm run dist`. Powstają instalator, `.blockmap` i
-   `latest.yml` w `desktop/release`.
-3. Opublikuj: `npm run release` (pyta o potwierdzenie; wymaga `gh auth login`).
-
-Uwagi:
-
-- Repozytorium musi być publiczne, żeby aplikacja mogła pobierać wydania bez tokenu.
-- Kto może opublikować wydanie w repozytorium, może zmienić program na komputerach z aplikacją. Zabezpiecz konto
-  GitHub uwierzytelnianiem dwuskładnikowym.
-- Instalator nie jest podpisany, więc Windows SmartScreen może ostrzegać przy pierwszej instalacji.
-- Aktualizacja działa tylko w zainstalowanej aplikacji (nie w `npm run dev`). Pierwszą wersję z aktualizacjami
-  trzeba zainstalować ręcznie, kolejne instalują się z poziomu aplikacji.
+Wymagane są JDK 21, Maven i Node.js. `npm run dev` uruchamia interfejs oraz backend z
+`backend/target/richplanner-backend.jar`, więc najpierw trzeba wykonać `mvn package`.
