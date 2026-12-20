@@ -77,6 +77,7 @@ public final class LocalApiServer {
         new SettingsRoutes(database).register(router);
         SimulationService simulationService = new SimulationService(portfolioService, Clock.systemUTC());
         new SimulationRoutes(simulationService).register(router);
+        new FiRoutes(new pl.richplanner.app.FiService(portfolioService, Clock.systemUTC())).register(router);
         pl.richplanner.app.BackupService backupService = new pl.richplanner.app.BackupService(database, dataDir, VERSION, Clock.systemUTC());
         new BackupRoutes(backupService).register(router);
         new DataResetRoutes(new pl.richplanner.app.DataResetService(database, backupService, dataDir, Clock.systemUTC())).register(router);
