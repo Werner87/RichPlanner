@@ -1,4 +1,4 @@
-﻿package pl.richplanner.api;
+package pl.richplanner.api;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

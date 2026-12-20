@@ -1,4 +1,4 @@
-﻿/** Plain-language explanations of terms used in the app. Shown on hover or focus next to the term. */
+/** Plain-language explanations of terms used in the app. Shown on hover or focus next to the term. */
 export const GLOSSARY = {
   nominal: {
     title: 'Wartość nominalna',
@@ -175,6 +175,7 @@ export const GLOSSARY = {
   fiVariants: {
     title: 'Warianty wydatków',
     text: 'Ta sama kwota wydatków w trzech poziomach: oszczędny (mniej niż dziś), standardowy (tyle co dziś) i komfortowy (więcej). Pokazują, jak bardzo styl życia zmienia czas do niezależności.',
+  },
   planVsActual: {
     title: 'Plan kontra rzeczywistość',
     text: 'Plan startuje od rzeczywistej wartości z wybranej daty importu i rośnie według założeń, które podajesz. Porównujemy go z prawdziwymi wycenami z kolejnych importów. Między importami nic nie dorysowujemy.',
@@ -186,9 +187,11 @@ export const GLOSSARY = {
   marketEffect: {
     title: 'Efekt rynku',
     text: 'Różnica między rzeczywistością a planem po odjęciu tego, że wpłacałeś więcej lub mniej niż zakładał plan. Pokazuje, ile różnicy wynika z wyników inwestycji, a ile z Twoich wpłat.',
+  },
   lifeEvents: {
     title: 'Wydarzenia życiowe',
     text: 'Rzeczy, które zmieniają plan w konkretnym miesiącu: jednorazowa wpłata (premia, spadek), jednorazowa wypłata (zakup), albo nowa wysokość miesięcznej wpłaty (podwyżka, przerwa). Przerwa to zmiana wpłaty na zero, a potem zmiana na dawną kwotę.',
+  },
   savingsRate: {
     title: 'Stopa oszczędności',
     text: 'Jaką część dochodu zostawiasz po wydatkach: nadwyżka podzielona przez dochód. Przy ujemnej wartości wydajesz więcej, niż zarabiasz. To jeden z głównych czynników czasu dojścia do niezależności finansowej.',

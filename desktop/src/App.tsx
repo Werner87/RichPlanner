@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fetchHealth, type Health } from './api';
 import Arrangeable from './arrange/Arrangeable';
 import Mascot from './components/Mascot';

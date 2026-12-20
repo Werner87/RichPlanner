@@ -1,4 +1,4 @@
-﻿// Money and other exact decimals arrive as strings (never floats); format them only for display.
+// Money and other exact decimals arrive as strings (never floats); format them only for display.
 
 export type Health = { status: string; version: string; javaVersion: string; schemaVersion: number };
 
