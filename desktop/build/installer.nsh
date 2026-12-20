@@ -59,6 +59,8 @@
     RMDir /r "$INSTDIR\resources\jre"
     RMDir "$INSTDIR\resources"
 
+    ; The uninstaller runs with the install folder as its working directory, and a working directory cannot be removed.
+    SetOutPath $TEMP
     ; Without /r: the folder is removed only when nothing else is left in it.
     RMDir "$INSTDIR"
   ${endIf}
