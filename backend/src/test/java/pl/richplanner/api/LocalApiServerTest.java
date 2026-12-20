@@ -97,7 +97,7 @@ class LocalApiServerTest {
         JsonNode health = json(call("GET", "/api/health", null));
 
         assertEquals("ok", health.get("status").asText());
-        assertEquals(4, health.get("schemaVersion").asInt());
+        assertEquals(5, health.get("schemaVersion").asInt());
     }
 
     @Test
@@ -329,4 +329,44 @@ class LocalApiServerTest {
         assertEquals(400, badFile.statusCode());
         assertEquals(400, call("POST", "/api/market/download", java.util.Map.of("instrumentId", 1, "source", "INNE", "symbol", "SPY")).statusCode());
         assertEquals(404, call("DELETE", "/api/market/series/99", null).statusCode());
-    }}
+    }
+
+    @Test
+    void expenseEndpointsPreviewImportListAndDeleteAReceipt() throws Exception {
+        Path csv = dir.resolve("paragon.csv");
+        Files.writeString(csv, "Nazwa;Cena;Ilość;Razem\nMakaron;7,75;2;15,50\nMleko;3,49;1;3,49\n");
+        String path = csv.toString();
+
+        var preview = json(call("POST", "/api/expenses/preview", Map.of("path", path)));
+        assertEquals(2, preview.get("items").size());
+        assertEquals("18.99", preview.get("total").asText());
+        assertEquals(0, json(call("GET", "/api/expenses/months", null)).size());
+
+        var stored = call("POST", "/api/expenses/import",
+                Map.of("path", path, "date", "2026-10-16", "store", "Sklep", "category", "Jedzenie"));
+        assertEquals(201, stored.statusCode());
+        long id = json(stored).get("purchaseId").asLong();
+
+        var months = json(call("GET", "/api/expenses/months", null));
+        assertEquals("2026-10", months.get(0).get("month").asText());
+        assertEquals("18.99", months.get(0).get("total").asText());
+        var month = json(call("POST", "/api/expenses/month", Map.of("month", "2026-10")));
+        assertEquals("Makaron", month.get(0).get("items").get(0).get("name").asText());
+
+        // the same file again is refused until the user confirms
+        assertEquals(400, call("POST", "/api/expenses/import",
+                Map.of("path", path, "date", "2026-10-17", "category", "Jedzenie")).statusCode());
+
+        assertEquals(204, call("DELETE", "/api/expenses/purchases/" + id, null).statusCode());
+        assertEquals(404, call("DELETE", "/api/expenses/purchases/" + id, null).statusCode());
+        assertEquals(0, json(call("GET", "/api/expenses/months", null)).size());
+    }
+
+    @Test
+    void expenseEndpointsRejectMissingFilesAndBadInput() throws Exception {
+        assertEquals(400, call("POST", "/api/expenses/preview", Map.of("path", "")).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/preview", Map.of("path", "C:\\nie-ma\\pliku.csv")).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/month", Map.of("month", "październik")).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/preview", null).statusCode());
+    }
+}

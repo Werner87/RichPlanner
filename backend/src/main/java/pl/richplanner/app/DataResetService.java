@@ -33,6 +33,8 @@ public final class DataResetService {
         MARKET,
         /** Saved scenarios. */
         SCENARIOS,
+        /** Everyday spending imported from receipts (CSV). */
+        EXPENSES,
         /** All of the above plus instrument cards, pictures and every saved setting. */
         EVERYTHING
     }
@@ -77,6 +79,10 @@ public final class DataResetService {
             }
             if (everything || scopes.contains(Scope.SCENARIOS)) {
                 delete(connection, removed, "scenario");
+            }
+            if (everything || scopes.contains(Scope.EXPENSES)) {
+                delete(connection, removed, "expense_item");
+                delete(connection, removed, "expense_purchase");
             }
             if (everything || scopes.contains(Scope.PORTFOLIO)) {
                 // Scenarios only remember which import they started from; they stay, without that link.

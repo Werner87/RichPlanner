@@ -1,0 +1,2 @@
+/** The spending categories offered in the budget and for imported purchases. The backend accepts the same list. */
+export const CATEGORIES = ['Mieszkanie', 'Jedzenie', 'Transport', 'Rachunki', 'Zdrowie', 'Rozrywka', 'Edukacja', 'Inne'] as const;

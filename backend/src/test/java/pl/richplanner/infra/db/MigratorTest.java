@@ -19,12 +19,13 @@ class MigratorTest {
     void createsAllTablesAtLatestVersion() {
         Database db = Database.open(dir.resolve("t.db"));
 
-        assertEquals(4, db.withConnection(Migrator::currentVersion));
+        assertEquals(5, db.withConnection(Migrator::currentVersion));
         List<String> tables = db.withConnection(c -> Jdbc.<String>query(
                 c, "SELECT name FROM sqlite_master WHERE type = 'table'", row -> row.getString(1)));
         assertTrue(tables.containsAll(List.of(
                 "account", "product", "instrument", "import_batch", "cash_operation", "position_lot",
-                "position_snapshot", "cash_snapshot", "fx_rate", "scenario", "app_setting", "schema_migrations")));
+                "position_snapshot", "cash_snapshot", "fx_rate", "scenario", "app_setting", "schema_migrations",
+                "expense_purchase", "expense_item")));
     }
 
     @Test
@@ -35,7 +36,7 @@ class MigratorTest {
 
         int applied = db.withConnection(c -> Jdbc.<Integer>query(
                 c, "SELECT COUNT(*) FROM schema_migrations", row -> row.getInt(1)).get(0));
-        assertEquals(4, applied);
+        assertEquals(5, applied);
     }
 
     @Test

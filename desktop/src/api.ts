@@ -460,7 +460,7 @@ export const createBackup = (path: string) => send<BackupInfo>('POST', '/api/bac
 export const inspectBackup = (path: string) => send<BackupInfo>('POST', '/api/backup/inspect', { path });
 export const restoreBackup = (path: string) => send<RestoreResult>('POST', '/api/backup/restore', { path });
 
-export type ClearScope = 'PORTFOLIO' | 'MARKET' | 'SCENARIOS' | 'EVERYTHING';
+export type ClearScope = 'PORTFOLIO' | 'MARKET' | 'SCENARIOS' | 'EXPENSES' | 'EVERYTHING';
 export type ClearResult = { cleared: ClearScope[]; removed: Record<string, number>; safetyCopy: string | null };
 
 /** Clears the named kinds of data. With keepSafetyCopy the backend first writes a backup it can be restored from. */
@@ -577,3 +577,44 @@ export type BudgetSummary = {
 };
 
 export const runBudget = (body: BudgetRequest) => send<BudgetSummary>('POST', '/api/budget/summary', body);
+
+// ---- Everyday expenses (CSV receipts) ----
+
+export type ExpenseItem = { line: number; name: string; unitPrice: string; quantity: string; total: string };
+
+export type ExpensePreview = {
+  fileName: string;
+  encoding: string;
+  items: ExpenseItem[];
+  warnings: string[];
+  errors: string[];
+  total: string;
+  /** Set when a file with exactly this content was stored before. */
+  duplicate: { purchaseId: number; purchasedOn: string; store: string | null } | null;
+};
+
+export type ExpenseImport = { path: string; date: string; store: string; category: string; confirmDuplicate: boolean };
+export type ExpenseStored = { purchaseId: number; purchasedOn: string; store: string | null; items: number; total: string };
+
+export type ExpenseMonth = {
+  month: string;
+  total: string;
+  purchases: number;
+  items: number;
+  categories: { name: string; total: string }[];
+};
+
+export type ExpensePurchase = {
+  id: number;
+  purchasedOn: string;
+  store: string | null;
+  fileName: string | null;
+  total: string;
+  items: { name: string; category: string; unitPrice: string; quantity: string; total: string }[];
+};
+
+export const previewExpenses = (path: string) => send<ExpensePreview>('POST', '/api/expenses/preview', { path });
+export const importExpenses = (body: ExpenseImport) => send<ExpenseStored>('POST', '/api/expenses/import', body);
+export const fetchExpenseMonths = () => send<ExpenseMonth[]>('GET', '/api/expenses/months');
+export const fetchExpenseMonth = (month: string) => send<ExpensePurchase[]>('POST', '/api/expenses/month', { month });
+export const deleteExpensePurchase = (id: number) => send<void>('DELETE', `/api/expenses/purchases/${id}`);

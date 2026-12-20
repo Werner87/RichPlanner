@@ -116,6 +116,7 @@ function createWindow() {
 const FILE_FILTERS = {
   report: { title: 'Raport XTB', filters: [{ name: 'Raporty XTB (.xlsx, .zip)', extensions: ['xlsx', 'zip'] }] },
   backup: { title: 'Kopia zapasowa RichPlanner', filters: [{ name: 'Kopie zapasowe (.zip)', extensions: ['zip'] }] },
+  expenses: { title: 'Paragon lub lista zakupów (CSV)', filters: [{ name: 'Pliki CSV', extensions: ['csv', 'txt'] }] },
   csv: { title: 'Notowania (CSV)', filters: [{ name: 'Pliki CSV', extensions: ['csv', 'txt'] }] },
   image: { title: 'Obraz instrumentu', filters: [{ name: 'Obrazy', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] },
 };

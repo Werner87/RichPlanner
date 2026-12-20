@@ -19,7 +19,7 @@ declare global {
     richplanner: {
       getBackendInfo(): Promise<{ baseUrl: string; token: string }>;
       /** Opens a native file dialog; resolves to the chosen path, or null when cancelled. */
-      pickFile(kind: 'report' | 'image' | 'csv' | 'backup'): Promise<string | null>;
+      pickFile(kind: 'report' | 'image' | 'csv' | 'expenses' | 'backup'): Promise<string | null>;
       /** Opens a native save dialog for a backup file; resolves to the chosen path, or null when cancelled. */
       saveBackupPath(): Promise<string | null>;
       /** Restarts the backend (which applies a staged restore) and reloads the window. */
