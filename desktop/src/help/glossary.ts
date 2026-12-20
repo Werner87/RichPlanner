@@ -156,6 +156,14 @@ export const GLOSSARY = {
     title: 'Kurs waluty',
     text: 'Instrument notowany w dolarach lub euro przeliczamy na złote według kursu z danego dnia, więc wynik zawiera także zmiany kursu. Potrzebujesz historii kursu (np. USD/PLN).',
   },
+  savingsRate: {
+    title: 'Stopa oszczędności',
+    text: 'Jaką część dochodu zostawiasz po wydatkach: nadwyżka podzielona przez dochód. Przy ujemnej wartości wydajesz więcej, niż zarabiasz. To jeden z głównych czynników czasu dojścia do niezależności finansowej.',
+  },
+  budgetSurplus: {
+    title: 'Nadwyżka',
+    text: 'Dochody minus wydatki w przeliczeniu na miesiąc. To kwota, którą realnie możesz odkładać lub inwestować, o ile budżet jest kompletny.',
+  },
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;

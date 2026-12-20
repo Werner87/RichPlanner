@@ -9,12 +9,14 @@ import PortfolioPage from './pages/PortfolioPage';
 import ScenariosPage from './pages/ScenariosPage';
 import UpdatePage from './pages/UpdatePage';
 import SimulatorPage from './pages/SimulatorPage';
+import BudgetPage from './pages/BudgetPage';
 import { ThemeContext, type Theme } from './theme';
 
 const NAV = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'portfolio', label: 'Portfolio' },
   { id: 'import', label: 'Import' },
+  { id: 'budget', label: 'Budżet' },
   { id: 'simulator', label: 'Symulator' },
   { id: 'scenarios', label: 'Scenariusze' },
   { id: 'backup', label: 'Kopia zapasowa' },
@@ -123,6 +125,7 @@ export default function App() {
           <Arrangeable key={active} pageId={active} className="arrange page-enter">
             {active === 'portfolio' && <PortfolioPage onNavigate={setActive} />}
             {active === 'import' && <ImportPage />}
+            {active === 'budget' && <BudgetPage />}
             {active === 'simulator' && <SimulatorPage onNavigate={setActive} />}
             {active === 'scenarios' && <ScenariosPage onNavigate={setActive} />}
             {active === 'backup' && <BackupPage />}

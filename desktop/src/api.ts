@@ -460,3 +460,22 @@ export type ClearResult = { cleared: ClearScope[]; removed: Record<string, numbe
 /** Clears the named kinds of data. With keepSafetyCopy the backend first writes a backup it can be restored from. */
 export const clearData = (scopes: ClearScope[], keepSafetyCopy: boolean) =>
   send<ClearResult>('POST', '/api/data/clear', { scopes, keepSafetyCopy });
+
+// ---- Budget ----
+
+export type BudgetFrequency = 'MONTHLY' | 'YEARLY';
+export type BudgetLine = { name: string; category: string | null; amount: string; frequency: BudgetFrequency };
+export type BudgetRequest = { incomes: BudgetLine[]; expenses: BudgetLine[] };
+
+export type BudgetSummary = {
+  monthlyIncome: string;
+  monthlyExpenses: string;
+  monthlySurplus: string;
+  savingsRate: string | null;
+  annualIncome: string;
+  annualExpenses: string;
+  annualSurplus: string;
+  categories: { name: string; monthly: string; share: string }[];
+};
+
+export const runBudget = (body: BudgetRequest) => send<BudgetSummary>('POST', '/api/budget/summary', body);
