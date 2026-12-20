@@ -1,6 +1,6 @@
 {
   "name": "richplanner-desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "RichPlanner - Financial Freedom Simulator (desktop shell)",
   "author": "RichPlanner",
@@ -34,15 +34,43 @@
     "appId": "pl.richplanner.app",
     "productName": "RichPlanner",
     "copyright": "RichPlanner",
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["dist/**", "electron/**", "build/icon.png", "package.json"],
-    "extraResources": [
-      { "from": "../backend/target/richplanner-backend.jar", "to": "backend/richplanner-backend.jar" },
-      { "from": "build/jre", "to": "jre" }
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "build/icon.png",
+      "package.json"
     ],
-    "publish": [{ "provider": "github", "owner": "Werner87", "repo": "RichPlanner", "releaseType": "release" }],
+    "extraResources": [
+      {
+        "from": "../backend/target/richplanner-backend.jar",
+        "to": "backend/richplanner-backend.jar"
+      },
+      {
+        "from": "build/jre",
+        "to": "jre"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Werner87",
+        "repo": "RichPlanner",
+        "releaseType": "release"
+      }
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico"
     },
     "nsis": {
