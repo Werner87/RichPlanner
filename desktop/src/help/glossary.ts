@@ -156,6 +156,26 @@ export const GLOSSARY = {
     title: 'Kurs waluty',
     text: 'Instrument notowany w dolarach lub euro przeliczamy na złote według kursu z danego dnia, więc wynik zawiera także zmiany kursu. Potrzebujesz historii kursu (np. USD/PLN).',
   },
+  fiNumber: {
+    title: 'Kwota niezależności finansowej',
+    text: 'Kapitał, z którego możesz co roku wypłacać na wydatki bez wyczerpywania go, przy założonej stopie wypłaty. Liczymy ją jako roczne wydatki podzielone przez stopę wypłaty, powiększone o podatek od wypłat. Kwota jest w dzisiejszych cenach.',
+  },
+  safeWithdrawal: {
+    title: 'Stopa bezpiecznej wypłaty',
+    text: 'Jaki procent kapitału wypłacasz rocznie. Często przyjmuje się 3–4%, ale to reguła kciuka, a nie gwarancja. Niższa stopa daje większy zapas bezpieczeństwa i wyższą kwotę niezależności.',
+  },
+  coastFi: {
+    title: 'Coast FI',
+    text: 'Kapitał, który przy zadanych założeniach urośnie sam do kwoty niezależności w wybranym czasie, bez dalszych wpłat. Jeśli już go masz, możesz przestać dopłacać, a cel nadal będzie osiągnięty.',
+  },
+  gainShare: {
+    title: 'Udział zysku w wypłacie',
+    text: 'Podatek płacisz tylko od zysku, a nie od wpłaconego kapitału. To założenie mówi, jaka część każdej wypłaty jest zyskiem. Im dłużej inwestujesz, tym zwykle wyższa. Założenie do edycji, nie porada podatkowa.',
+  },
+  fiVariants: {
+    title: 'Warianty wydatków',
+    text: 'Ta sama kwota wydatków w trzech poziomach: oszczędny (mniej niż dziś), standardowy (tyle co dziś) i komfortowy (więcej). Pokazują, jak bardzo styl życia zmienia czas do niezależności.',
+  },
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;

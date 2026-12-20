@@ -460,3 +460,63 @@ export type ClearResult = { cleared: ClearScope[]; removed: Record<string, numbe
 /** Clears the named kinds of data. With keepSafetyCopy the backend first writes a backup it can be restored from. */
 export const clearData = (scopes: ClearScope[], keepSafetyCopy: boolean) =>
   send<ClearResult>('POST', '/api/data/clear', { scopes, keepSafetyCopy });
+
+// ---- Financial independence ----
+
+export type FiRequest = {
+  startMode: StartMode;
+  capital: string | null;
+  monthlyExpenses: string | null;
+  withdrawalRate: string | null;
+  taxRate: string | null;
+  gainShare: string | null;
+  monthlyContribution: string | null;
+  contributionGrowth: string | null;
+  annualReturn: string | null;
+  annualInflation: string | null;
+  annualFee: string | null;
+  horizonYears: number | null;
+  currentAge: number | null;
+  targetYears: number | null;
+  leanShare: string | null;
+  fatShare: string | null;
+};
+
+export type FiVariant = {
+  name: 'LEAN' | 'STANDARD' | 'FAT';
+  monthlyExpenses: string;
+  fiNumber: string;
+  annualGross: string;
+  annualTax: string;
+  annualNet: string;
+  progress: string;
+  missing: string;
+  reached: boolean;
+  months: number | null;
+  date: string | null;
+  years: string | null;
+  ageAtFi: number | null;
+  coastNumber: string | null;
+  coastReached: boolean | null;
+};
+
+export type FiTarget = {
+  years: number;
+  achievable: boolean;
+  requiredMonthly: string | null;
+  currentMonthly: string;
+  extraMonthly: string | null;
+};
+
+export type FiLever = { label: string; months: number | null; deltaMonths: number | null };
+
+export type FiResponse = {
+  start: { mode: StartMode; startDate: string; capital: string };
+  variants: FiVariant[];
+  target: FiTarget | null;
+  levers: FiLever[];
+  path: { month: number; date: string; realValue: string; nominalValue: string }[];
+  notes: string[];
+};
+
+export const runFi = (body: FiRequest) => send<FiResponse>('POST', '/api/fi/run', body);
