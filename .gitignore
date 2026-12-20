@@ -1,0 +1,17 @@
+backend/target/
+desktop/node_modules/
+desktop/dist/
+desktop/release/
+# Java runtime built by scripts/build-jre.ps1 (about 50 MB, rebuilt on demand)
+desktop/build/jre/
+*.db
+*.db-journal
+.idea/
+.vscode/
+
+# Personal data must never reach the repository: broker reports and backups.
+*.xlsx
+*.zip
+
+# Check against the owner's own broker reports (real account numbers and balances): local only.
+backend/src/test/java/pl/richplanner/infra/xlsx/RealReportsTest.java
