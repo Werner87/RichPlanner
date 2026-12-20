@@ -19,7 +19,7 @@ import java.util.List;
 public final class Migrator {
 
     /** Ordered migration scripts, named {@code V<version>__<description>.sql}. */
-    private static final List<String> SCRIPTS = List.of("V1__initial_schema.sql", "V2__instrument_card.sql", "V3__market_data.sql", "V4__market_symbols.sql");
+    private static final List<String> SCRIPTS = List.of("V1__initial_schema.sql", "V2__instrument_card.sql", "V3__market_data.sql", "V4__market_symbols.sql", "V5__expenses.sql");
 
     private static final String LOCATION = "/db/migration/";
 

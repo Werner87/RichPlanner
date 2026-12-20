@@ -74,6 +74,10 @@ class DataResetServiceTest {
                         + " VALUES (1, 'PRICE', 1, 'USD', 'CSV', 'CSPX.L', '2026-12-20T10:00:00Z')",
                 "INSERT INTO price_point (series_id, day, close, adj_close) VALUES (1, '2026-12-19', '500', '500')",
                 "INSERT INTO instrument_symbol (instrument_id, source, symbol, verified_at) VALUES (1, 'YAHOO', 'CSPX.L', '2026-12-20T10:00:00Z')",
+                "INSERT INTO expense_purchase (id, purchased_on, store, file_name, file_sha256, imported_at)"
+                        + " VALUES (1, '2026-10-16', 'Sklep', 'a.csv', 'abc', '2026-10-16T10:00:00Z')",
+                "INSERT INTO expense_item (id, purchase_id, position, name, category, unit_price, quantity, total)"
+                        + " VALUES (1, 1, 1, 'Chleb', 'Jedzenie', '4.20', '1', '4.20')",
                 "INSERT INTO app_setting (key, value) VALUES ('dashboard.layout', '{}')",
                 "INSERT INTO app_setting (key, value) VALUES ('simulator.form', '{}')",
                 "INSERT INTO app_setting (key, value) VALUES ('scenarios.cash', '{}')");
@@ -147,6 +151,26 @@ class DataResetServiceTest {
     }
 
     @Test
+    void expensesScopeRemovesOnlyTheImportedSpending() {
+        var result = service.clear(Set.of(Scope.EXPENSES), true);
+
+        assertEquals(0, count("expense_item"));
+        assertEquals(0, count("expense_purchase"));
+        assertEquals(1, result.removed().get("expense_item"));
+        assertEquals(1, count("account"));
+        assertEquals(1, count("scenario"));
+        assertEquals(3, count("app_setting"));
+    }
+
+    @Test
+    void otherScopesKeepTheImportedSpending() {
+        service.clear(Set.of(Scope.PORTFOLIO, Scope.MARKET, Scope.SCENARIOS), true);
+
+        assertEquals(1, count("expense_item"));
+        assertEquals(1, count("expense_purchase"));
+    }
+
+    @Test
     void scenarioScopeRemovesOnlyScenarios() {
         service.clear(Set.of(Scope.SCENARIOS), true);
 
@@ -162,7 +186,7 @@ class DataResetServiceTest {
 
         for (String table : new String[] {"account", "product", "instrument", "import_batch", "cash_operation",
                 "position_lot", "position_snapshot", "cash_snapshot", "fx_rate", "scenario", "price_series",
-                "price_point", "instrument_symbol", "app_setting"}) {
+                "price_point", "instrument_symbol", "app_setting", "expense_item", "expense_purchase"}) {
             assertEquals(0, count(table), table);
         }
         assertTrue(count("schema_migrations") > 0, "the schema version record must survive");

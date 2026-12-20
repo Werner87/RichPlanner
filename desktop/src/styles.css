@@ -1157,3 +1157,85 @@ input.narrow {
 .budget-row .sim-field {
   min-width: 150px;
 }
+
+
+/* ---- Everyday expenses (CSV) ---- */
+
+.expense-format {
+  margin: 8px 0 12px;
+}
+
+.expense-format summary {
+  cursor: pointer;
+  color: var(--accent, inherit);
+}
+
+.expense-example {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.expense-preview {
+  margin-top: 12px;
+}
+
+.expense-notes {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.expense-warnings {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warn, #c98a00);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.table-scroll {
+  max-height: 320px;
+  overflow: auto;
+  margin: 8px 0;
+}
+
+.expense-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.expense-fields .sim-field {
+  flex: 1 1 180px;
+}
+
+.expense-duplicate {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.expense-purchase {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+}
+
+.expense-purchase summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.row-active td {
+  font-weight: 600;
+}

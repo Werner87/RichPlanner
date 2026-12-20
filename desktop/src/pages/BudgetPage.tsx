@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchSetting, runBudget, saveSetting, type BudgetFrequency, type BudgetRequest, type BudgetSummary } from '../api';
 import { useChartTheme } from '../charts/chartTheme';
+import { CATEGORIES } from '../budget/categories';
 import Chart from '../charts/Chart';
 import ChartCard from '../components/ChartCard';
+import ExpensesSection from '../components/ExpensesSection';
 import Notice from '../components/Notice';
 import Tile from '../components/Tile';
 import { fmtMoney, fmtPercent, signClass } from '../format';
 import Help from '../help/Help';
 
 const SETTING_KEY = 'budget.data';
-
-const CATEGORIES = ['Mieszkanie', 'Jedzenie', 'Transport', 'Rachunki', 'Zdrowie', 'Rozrywka', 'Edukacja', 'Inne'] as const;
 
 /** One line as typed. An empty name and amount means the line is still blank and is ignored. */
 type LineForm = { id: string; name: string; category: string; amount: string; frequency: BudgetFrequency };
@@ -173,6 +173,8 @@ export default function BudgetPage() {
         <h2>Wydatki</h2>
         {lines('expenses')}
       </section>
+
+      <ExpensesSection />
 
       {error && <Notice kind="fail" where="Budżet">{error}</Notice>}
       {summary && <Results summary={summary} />}
