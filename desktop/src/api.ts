@@ -1,4 +1,4 @@
-// Money and other exact decimals arrive as strings (never floats); format them only for display.
+﻿// Money and other exact decimals arrive as strings (never floats); format them only for display.
 
 export type Health = { status: string; version: string; javaVersion: string; schemaVersion: number };
 
@@ -520,3 +520,36 @@ export type FiResponse = {
 };
 
 export const runFi = (body: FiRequest) => send<FiResponse>('POST', '/api/fi/run', body);
+// ---- Plan versus actual ----
+
+export type PlanVsActualRequest = {
+  accountId: number | null;
+  baselineDate: string | null;
+  monthlyContribution: string | null;
+  contributionGrowth: string | null;
+  annualReturn: string | null;
+  annualFee: string | null;
+};
+
+export type PlanComparison = {
+  date: string;
+  monthsSinceBaseline: number;
+  actual: string;
+  planned: string;
+  difference: string;
+  differenceRatio: string | null;
+  monthsAhead: number | null;
+  actualContributions: string;
+  plannedContributions: string;
+  marketEffect: string;
+};
+
+export type PlanVsActualResponse = {
+  baseline: { date: string; value: string };
+  points: PlanComparison[];
+  latest: PlanComparison;
+  availableBaselines: string[];
+  notes: string[];
+};
+
+export const runPlanVsActual = (body: PlanVsActualRequest) => send<PlanVsActualResponse>('POST', '/api/plan-vs-actual/run', body);

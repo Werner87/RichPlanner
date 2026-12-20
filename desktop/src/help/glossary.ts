@@ -1,4 +1,4 @@
-/** Plain-language explanations of terms used in the app. Shown on hover or focus next to the term. */
+﻿/** Plain-language explanations of terms used in the app. Shown on hover or focus next to the term. */
 export const GLOSSARY = {
   nominal: {
     title: 'Wartość nominalna',
@@ -175,6 +175,17 @@ export const GLOSSARY = {
   fiVariants: {
     title: 'Warianty wydatków',
     text: 'Ta sama kwota wydatków w trzech poziomach: oszczędny (mniej niż dziś), standardowy (tyle co dziś) i komfortowy (więcej). Pokazują, jak bardzo styl życia zmienia czas do niezależności.',
+  planVsActual: {
+    title: 'Plan kontra rzeczywistość',
+    text: 'Plan startuje od rzeczywistej wartości z wybranej daty importu i rośnie według założeń, które podajesz. Porównujemy go z prawdziwymi wycenami z kolejnych importów. Między importami nic nie dorysowujemy.',
+  },
+  monthsAhead: {
+    title: 'Przed planem / za planem',
+    text: 'O ile miesięcy wcześniej lub później plan osiągnąłby wartość, którą naprawdę masz. Dodatni wynik to jesteś przed planem, ujemny to za planem.',
+  },
+  marketEffect: {
+    title: 'Efekt rynku',
+    text: 'Różnica między rzeczywistością a planem po odjęciu tego, że wpłacałeś więcej lub mniej niż zakładał plan. Pokazuje, ile różnicy wynika z wyników inwestycji, a ile z Twoich wpłat.',
   },
 } as const;
 

@@ -1,4 +1,4 @@
-package pl.richplanner.api;
+﻿package pl.richplanner.api;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -78,6 +78,7 @@ public final class LocalApiServer {
         SimulationService simulationService = new SimulationService(portfolioService, Clock.systemUTC());
         new SimulationRoutes(simulationService).register(router);
         new FiRoutes(new pl.richplanner.app.FiService(portfolioService, Clock.systemUTC())).register(router);
+        new PlanVsActualRoutes(new pl.richplanner.app.PlanVsActualService(portfolioService)).register(router);
         pl.richplanner.app.BackupService backupService = new pl.richplanner.app.BackupService(database, dataDir, VERSION, Clock.systemUTC());
         new BackupRoutes(backupService).register(router);
         new DataResetRoutes(new pl.richplanner.app.DataResetService(database, backupService, dataDir, Clock.systemUTC())).register(router);

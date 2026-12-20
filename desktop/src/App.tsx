@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { fetchHealth, type Health } from './api';
 import Arrangeable from './arrange/Arrangeable';
 import Mascot from './components/Mascot';
@@ -10,6 +10,7 @@ import ScenariosPage from './pages/ScenariosPage';
 import UpdatePage from './pages/UpdatePage';
 import SimulatorPage from './pages/SimulatorPage';
 import FiPage from './pages/FiPage';
+import PlanPage from './pages/PlanPage';
 import { ThemeContext, type Theme } from './theme';
 
 const NAV = [
@@ -18,6 +19,7 @@ const NAV = [
   { id: 'import', label: 'Import' },
   { id: 'simulator', label: 'Symulator' },
   { id: 'fi', label: 'Niezależność' },
+  { id: 'plan', label: 'Plan i rzeczywistość' },
   { id: 'scenarios', label: 'Scenariusze' },
   { id: 'backup', label: 'Kopia zapasowa' },
   { id: 'update', label: 'Aktualizacje' },
@@ -127,6 +129,7 @@ export default function App() {
             {active === 'import' && <ImportPage />}
             {active === 'simulator' && <SimulatorPage onNavigate={setActive} />}
             {active === 'fi' && <FiPage onNavigate={setActive} />}
+            {active === 'plan' && <PlanPage onNavigate={setActive} />}
             {active === 'scenarios' && <ScenariosPage onNavigate={setActive} />}
             {active === 'backup' && <BackupPage />}
             {active === 'update' && <UpdatePage />}
