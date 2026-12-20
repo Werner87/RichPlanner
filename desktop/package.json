@@ -1,6 +1,6 @@
 {
   "name": "richplanner-desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "RichPlanner - Financial Freedom Simulator (desktop shell)",
   "author": "RichPlanner",
@@ -9,7 +9,7 @@
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && electron . --dev\"",
     "build:ui": "tsc --noEmit && vite build",
     "build:jre": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-jre.ps1",
-    "dist": "npm run build:ui && npm run build:jre && electron-builder --win --x64 --publish never",
+    "dist": "npm run build:ui && npm run build:jre && electron-builder --win --x64 --publish never && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-uninstall-list.ps1",
     "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
     "start": "electron ."
   },
