@@ -189,6 +189,13 @@ export const GLOSSARY = {
   lifeEvents: {
     title: 'Wydarzenia życiowe',
     text: 'Rzeczy, które zmieniają plan w konkretnym miesiącu: jednorazowa wpłata (premia, spadek), jednorazowa wypłata (zakup), albo nowa wysokość miesięcznej wpłaty (podwyżka, przerwa). Przerwa to zmiana wpłaty na zero, a potem zmiana na dawną kwotę.',
+  savingsRate: {
+    title: 'Stopa oszczędności',
+    text: 'Jaką część dochodu zostawiasz po wydatkach: nadwyżka podzielona przez dochód. Przy ujemnej wartości wydajesz więcej, niż zarabiasz. To jeden z głównych czynników czasu dojścia do niezależności finansowej.',
+  },
+  budgetSurplus: {
+    title: 'Nadwyżka',
+    text: 'Dochody minus wydatki w przeliczeniu na miesiąc. To kwota, którą realnie możesz odkładać lub inwestować, o ile budżet jest kompletny.',
   },
 } as const;
 

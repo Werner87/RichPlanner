@@ -559,3 +559,21 @@ export type PlanVsActualResponse = {
 };
 
 export const runPlanVsActual = (body: PlanVsActualRequest) => send<PlanVsActualResponse>('POST', '/api/plan-vs-actual/run', body);
+// ---- Budget ----
+
+export type BudgetFrequency = 'MONTHLY' | 'YEARLY';
+export type BudgetLine = { name: string; category: string | null; amount: string; frequency: BudgetFrequency };
+export type BudgetRequest = { incomes: BudgetLine[]; expenses: BudgetLine[] };
+
+export type BudgetSummary = {
+  monthlyIncome: string;
+  monthlyExpenses: string;
+  monthlySurplus: string;
+  savingsRate: string | null;
+  annualIncome: string;
+  annualExpenses: string;
+  annualSurplus: string;
+  categories: { name: string; monthly: string; share: string }[];
+};
+
+export const runBudget = (body: BudgetRequest) => send<BudgetSummary>('POST', '/api/budget/summary', body);

@@ -1,4 +1,4 @@
-:root[data-theme='dark'] {
+﻿:root[data-theme='dark'] {
   --bg: #0f1115;
   --panel: #161a21;
   --border: #252b36;
@@ -1131,6 +1131,9 @@ input.narrow {
 /* ---- Life events ---- */
 
 .event-row {
+/* ---- Budget ---- */
+
+.budget-row {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -1140,5 +1143,6 @@ input.narrow {
 }
 
 .event-row .sim-field {
+.budget-row .sim-field {
   min-width: 150px;
 }

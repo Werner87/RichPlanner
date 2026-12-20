@@ -11,12 +11,14 @@ import UpdatePage from './pages/UpdatePage';
 import SimulatorPage from './pages/SimulatorPage';
 import FiPage from './pages/FiPage';
 import PlanPage from './pages/PlanPage';
+import BudgetPage from './pages/BudgetPage';
 import { ThemeContext, type Theme } from './theme';
 
 const NAV = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'portfolio', label: 'Portfolio' },
   { id: 'import', label: 'Import' },
+  { id: 'budget', label: 'Budżet' },
   { id: 'simulator', label: 'Symulator' },
   { id: 'fi', label: 'Niezależność' },
   { id: 'plan', label: 'Plan i rzeczywistość' },
@@ -127,6 +129,7 @@ export default function App() {
           <Arrangeable key={active} pageId={active} className="arrange page-enter">
             {active === 'portfolio' && <PortfolioPage onNavigate={setActive} />}
             {active === 'import' && <ImportPage />}
+            {active === 'budget' && <BudgetPage />}
             {active === 'simulator' && <SimulatorPage onNavigate={setActive} />}
             {active === 'fi' && <FiPage onNavigate={setActive} />}
             {active === 'plan' && <PlanPage onNavigate={setActive} />}
