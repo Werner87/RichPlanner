@@ -18,6 +18,8 @@ foreach ($file in $files) {
     if (-not (Test-Path $file)) { throw "Brak pliku $file. Najpierw uruchom: npm run dist" }
 }
 
+# Native commands write to stderr on normal outcomes (e.g. 'release not found'); with 'Stop' PowerShell 5.1 would treat that as an error.
+$ErrorActionPreference = 'Continue'
 & $gh auth status *> $null
 if ($LASTEXITCODE -ne 0) { throw 'Nie jesteś zalogowany w gh. Uruchom: gh auth login' }
 
