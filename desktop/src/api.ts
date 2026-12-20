@@ -460,3 +460,37 @@ export type ClearResult = { cleared: ClearScope[]; removed: Record<string, numbe
 /** Clears the named kinds of data. With keepSafetyCopy the backend first writes a backup it can be restored from. */
 export const clearData = (scopes: ClearScope[], keepSafetyCopy: boolean) =>
   send<ClearResult>('POST', '/api/data/clear', { scopes, keepSafetyCopy });
+
+// ---- Plan versus actual ----
+
+export type PlanVsActualRequest = {
+  accountId: number | null;
+  baselineDate: string | null;
+  monthlyContribution: string | null;
+  contributionGrowth: string | null;
+  annualReturn: string | null;
+  annualFee: string | null;
+};
+
+export type PlanComparison = {
+  date: string;
+  monthsSinceBaseline: number;
+  actual: string;
+  planned: string;
+  difference: string;
+  differenceRatio: string | null;
+  monthsAhead: number | null;
+  actualContributions: string;
+  plannedContributions: string;
+  marketEffect: string;
+};
+
+export type PlanVsActualResponse = {
+  baseline: { date: string; value: string };
+  points: PlanComparison[];
+  latest: PlanComparison;
+  availableBaselines: string[];
+  notes: string[];
+};
+
+export const runPlanVsActual = (body: PlanVsActualRequest) => send<PlanVsActualResponse>('POST', '/api/plan-vs-actual/run', body);

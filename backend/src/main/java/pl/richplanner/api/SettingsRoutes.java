@@ -12,7 +12,7 @@ import pl.richplanner.infra.repo.SettingsRepository;
  */
 final class SettingsRoutes {
 
-    private static final Set<String> KEYS = Set.of("dashboard.layout", "simulator.form", "scenarios.cash");
+    private static final Set<String> KEYS = Set.of("dashboard.layout", "simulator.form", "scenarios.cash", "plan.form");
     private static final int MAX_VALUE_LENGTH = 20_000;
 
     private final Database database;

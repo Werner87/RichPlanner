@@ -156,6 +156,18 @@ export const GLOSSARY = {
     title: 'Kurs waluty',
     text: 'Instrument notowany w dolarach lub euro przeliczamy na złote według kursu z danego dnia, więc wynik zawiera także zmiany kursu. Potrzebujesz historii kursu (np. USD/PLN).',
   },
+  planVsActual: {
+    title: 'Plan kontra rzeczywistość',
+    text: 'Plan startuje od rzeczywistej wartości z wybranej daty importu i rośnie według założeń, które podajesz. Porównujemy go z prawdziwymi wycenami z kolejnych importów. Między importami nic nie dorysowujemy.',
+  },
+  monthsAhead: {
+    title: 'Przed planem / za planem',
+    text: 'O ile miesięcy wcześniej lub później plan osiągnąłby wartość, którą naprawdę masz. Dodatni wynik to jesteś przed planem, ujemny to za planem.',
+  },
+  marketEffect: {
+    title: 'Efekt rynku',
+    text: 'Różnica między rzeczywistością a planem po odjęciu tego, że wpłacałeś więcej lub mniej niż zakładał plan. Pokazuje, ile różnicy wynika z wyników inwestycji, a ile z Twoich wpłat.',
+  },
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;
