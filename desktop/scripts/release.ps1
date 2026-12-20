@@ -11,6 +11,9 @@ $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh -and (Test-Path "$env:ProgramFiles\GitHub CLI\gh.exe")) { $gh = "$env:ProgramFiles\GitHub CLI\gh.exe" }
 if (-not $gh) { throw 'Nie znaleziono GitHub CLI (gh). Zainstaluj: winget install --id GitHub.cli -e' }
 
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-uninstall-list.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Lista deinstalatora nie zgadza się z paczką.' }
+
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $tag = "v$version"
 $files = @("release\RichPlanner-Setup-$version.exe", "release\RichPlanner-Setup-$version.exe.blockmap", 'release\latest.yml')
