@@ -156,6 +156,10 @@ export const GLOSSARY = {
     title: 'Kurs waluty',
     text: 'Instrument notowany w dolarach lub euro przeliczamy na złote według kursu z danego dnia, więc wynik zawiera także zmiany kursu. Potrzebujesz historii kursu (np. USD/PLN).',
   },
+  lifeEvents: {
+    title: 'Wydarzenia życiowe',
+    text: 'Rzeczy, które zmieniają plan w konkretnym miesiącu: jednorazowa wpłata (premia, spadek), jednorazowa wypłata (zakup), albo nowa wysokość miesięcznej wpłaty (podwyżka, przerwa). Przerwa to zmiana wpłaty na zero, a potem zmiana na dawną kwotę.',
+  },
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;

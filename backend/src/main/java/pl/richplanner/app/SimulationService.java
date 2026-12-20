@@ -21,6 +21,8 @@ import pl.richplanner.app.SimulationResponse.Start;
 import pl.richplanner.app.SimulationResponse.StartPart;
 import pl.richplanner.domain.Rounding;
 import pl.richplanner.domain.scenario.StartMode;
+import pl.richplanner.domain.simulation.AppliedEvent;
+import pl.richplanner.domain.simulation.LifeEvent;
 import pl.richplanner.domain.simulation.MonthlyPoint;
 import pl.richplanner.domain.simulation.ReturnScenarios;
 import pl.richplanner.domain.simulation.SimulationEngine;
@@ -82,7 +84,7 @@ public final class SimulationService {
 
         LocalDate[] startDate = new LocalDate[1];
         List<Part> parts = resolveParts(request, three, notes, startDate);
-        Context ctx = context.withStart(startDate[0]);
+        Context ctx = context.withStart(startDate[0]).withEvents(resolveEvents(request, parts, startDate[0], context.months()));
 
         List<Scenario> scenarios = new ArrayList<>();
         for (String name : names) {
@@ -93,17 +95,29 @@ public final class SimulationService {
         List<StartPart> startParts = parts.stream()
                 .map(p -> new StartPart(p.accountId(), p.name(), p.capital(), p.basis(), p.contribution(), p.tax()))
                 .toList();
+        notes.addAll(eventNotes(parts, ctx));
         Start start = new Start(request.startMode(), startDate[0], capital, basis, startParts);
         return new SimulationResponse(start, scenarios, sensitivity(parts, ctx), notes);
     }
 
     /** Settings shared by every part. */
     private record Context(
-            BigDecimal inflation, BigDecimal fee, BigDecimal indexation, int months, LocalDate start) {
+            BigDecimal inflation, BigDecimal fee, BigDecimal indexation, int months, LocalDate start, List<EventAt> events) {
         Context withStart(LocalDate date) {
-            return new Context(inflation, fee, indexation, months, date);
+            return new Context(inflation, fee, indexation, months, date, events);
+        }
+
+        Context withEvents(List<EventAt> value) {
+            return new Context(inflation, fee, indexation, months, start, value);
+        }
+
+        List<LifeEvent> eventsFor(Part part) {
+            return events.stream().filter(e -> Objects.equals(e.accountId(), part.accountId())).map(EventAt::event).toList();
         }
     }
+
+    /** A life event assigned to the account (or the typed-in capital, accountId null) it concerns. */
+    private record EventAt(Long accountId, LifeEvent event) {}
 
     private Context context(SimulationRequest r) {
         BigDecimal inflation = rate(r.annualInflation(), "Inflacja");
@@ -119,7 +133,7 @@ public final class SimulationService {
             throw new IllegalArgumentException("Roczna indeksacja wpłat musi mieścić się w zakresie od -50% do 100%.");
         }
         rate(r.annualReturn(), "Stopa zwrotu");
-        return new Context(inflation, fee, growth, r.horizonMonths(), null);
+        return new Context(inflation, fee, growth, r.horizonMonths(), null, List.of());
     }
 
     private List<Part> resolveParts(SimulationRequest request, boolean three, List<String> notes, LocalDate[] startDate) {
@@ -218,7 +232,91 @@ public final class SimulationService {
 
     private SimulationResult runPart(Part part, BigDecimal annualReturn, BigDecimal contribution, Context ctx) {
         return engine.run(new SimulationParams(part.capital(), part.basis(), contribution, ctx.indexation(),
-                annualReturn, ctx.inflation(), ctx.fee(), ctx.months(), ctx.start(), TaxModel.capitalGains(part.tax())));
+                annualReturn, ctx.inflation(), ctx.fee(), ctx.months(), ctx.start(), TaxModel.capitalGains(part.tax()),
+                ctx.eventsFor(part)));
+    }
+
+    private List<EventAt> resolveEvents(SimulationRequest request, List<Part> parts, LocalDate start, int months) {
+        List<SimulationRequest.EventRequest> raw = request.events() == null ? List.of() : request.events();
+        if (raw.size() > SimulationParams.MAX_EVENTS) {
+            throw new IllegalArgumentException("Wydarzeń życiowych może być najwyżej " + SimulationParams.MAX_EVENTS + ".");
+        }
+        List<EventAt> result = new ArrayList<>();
+        for (SimulationRequest.EventRequest e : raw) {
+            if (e == null || e.kind() == null) {
+                throw new IllegalArgumentException("Wybierz rodzaj każdego wydarzenia.");
+            }
+            LocalDate date;
+            try {
+                date = LocalDate.parse(e.date() == null ? "" : e.date().strip());
+            } catch (DateTimeException ex) {
+                throw new IllegalArgumentException("Data wydarzenia musi mieć format RRRR-MM-DD.");
+            }
+            int month = (date.getYear() * 12 + date.getMonthValue()) - (start.getYear() * 12 + start.getMonthValue());
+            if (month < 1 || month > months) {
+                throw new IllegalArgumentException("Wydarzenie z datą " + date + " wypada poza symulacją (od "
+                        + start.plusMonths(1).withDayOfMonth(1) + " do " + start.plusMonths(months) + ").");
+            }
+            Long account = null;
+            if (request.startMode() == StartMode.PORTFOLIO) {
+                if (e.accountId() == null) {
+                    if (parts.size() != 1) {
+                        throw new IllegalArgumentException("Wybierz konto, którego dotyczy wydarzenie z datą " + date + ".");
+                    }
+                    account = parts.get(0).accountId();
+                } else {
+                    account = e.accountId();
+                    Long wanted = account;
+                    if (parts.stream().noneMatch(p -> Objects.equals(p.accountId(), wanted))) {
+                        throw new IllegalArgumentException("Wydarzenie z datą " + date + " dotyczy konta, którego nie ma w symulacji.");
+                    }
+                }
+            }
+            if (e.amount() == null) {
+                throw new IllegalArgumentException("Podaj kwotę każdego wydarzenia.");
+            }
+            try {
+                result.add(new EventAt(account, new LifeEvent(month, e.kind(), e.amount())));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException(e.kind() == LifeEvent.Kind.CONTRIBUTION_CHANGE
+                        ? "Nowa wpłata miesięczna nie może być ujemna."
+                        : "Kwota wpłaty lub wypłaty jednorazowej musi być większa od zera.");
+            }
+        }
+        return result;
+    }
+
+    /** One note per life event, from the base scenario: what the event did, including the tax on a withdrawal. */
+    private List<String> eventNotes(List<Part> parts, Context ctx) {
+        List<String> notes = new ArrayList<>();
+        for (Part part : parts) {
+            if (ctx.eventsFor(part).isEmpty()) {
+                continue;
+            }
+            String where = parts.size() > 1 ? " (" + part.name() + ")" : "";
+            SimulationResult result = runPart(part, part.returns().get("BASE"), part.contribution(), ctx);
+            for (LifeEvent event : ctx.eventsFor(part)) {
+                if (event.kind() == LifeEvent.Kind.CONTRIBUTION_CHANGE) {
+                    notes.add("Od " + ctx.start().plusMonths(event.month()).toString().substring(0, 7) + " wpłata miesięczna wynosi "
+                            + Rounding.money(event.amount()).toPlainString() + " zł" + where + ".");
+                }
+            }
+            for (AppliedEvent applied : result.appliedEvents()) {
+                String when = applied.date().toString().substring(0, 7);
+                if (applied.kind() == LifeEvent.Kind.DEPOSIT) {
+                    notes.add("Wpłata jednorazowa " + applied.applied().toPlainString() + " zł w " + when + where + ".");
+                } else if (applied.kind() == LifeEvent.Kind.WITHDRAWAL) {
+                    String text = "Wypłata jednorazowa " + applied.applied().toPlainString() + " zł w " + when + where
+                            + ": podatek " + applied.tax().toPlainString() + " zł, do ręki "
+                            + applied.applied().subtract(applied.tax()).toPlainString() + " zł.";
+                    if (applied.applied().compareTo(applied.requested()) < 0) {
+                        text += " Portfel miał wtedy mniej niż żądane " + applied.requested().toPlainString() + " zł.";
+                    }
+                    notes.add(text);
+                }
+            }
+        }
+        return notes;
     }
 
     private Scenario scenario(String name, List<Part> parts, Context ctx, SimulationRequest request) {
