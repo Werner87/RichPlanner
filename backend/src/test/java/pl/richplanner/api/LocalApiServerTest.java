@@ -363,6 +363,25 @@ class LocalApiServerTest {
     }
 
     @Test
+    void expenseEndpointsAverageTheSpendingAndDeleteAWholeMonth() throws Exception {
+        Path csv = dir.resolve("paragon.csv");
+        Files.writeString(csv, "Nazwa;Cena;Ilość;Razem\nMakaron;7,75;2;15,50\n");
+        assertEquals(201, call("POST", "/api/expenses/import",
+                Map.of("path", csv.toString(), "date", "2026-10-16", "category", "Jedzenie")).statusCode());
+
+        var average = json(call("POST", "/api/expenses/average", Map.of("period", "ALL")));
+        assertEquals("2026-10", average.get("from").asText());
+        assertEquals("Jedzenie", average.get("categories").get(0).get("name").asText());
+        assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "WSZYSTKO")).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "")).statusCode());
+
+        assertEquals(204, call("DELETE", "/api/expenses/months/2026-10", null).statusCode());
+        assertEquals(404, call("DELETE", "/api/expenses/months/2026-10", null).statusCode());
+        assertEquals(400, call("DELETE", "/api/expenses/months/abc", null).statusCode());
+        assertEquals(0, json(call("GET", "/api/expenses/months", null)).size());
+    }
+
+    @Test
     void expenseEndpointsRejectMissingFilesAndBadInput() throws Exception {
         assertEquals(400, call("POST", "/api/expenses/preview", Map.of("path", "")).statusCode());
         assertEquals(400, call("POST", "/api/expenses/preview", Map.of("path", "C:\\nie-ma\\pliku.csv")).statusCode());

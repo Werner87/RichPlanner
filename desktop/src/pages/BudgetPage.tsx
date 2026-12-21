@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fetchSetting, runBudget, saveSetting, type BudgetFrequency, type BudgetRequest, type BudgetSummary } from '../api';
+import {
+  fetchExpenseAverage,
+  fetchSetting,
+  runBudget,
+  saveSetting,
+  type BudgetFrequency,
+  type BudgetRequest,
+  type BudgetSummary,
+  type ExpenseAverage,
+  type ExpensePeriod,
+} from '../api';
 import { useChartTheme } from '../charts/chartTheme';
 import { CATEGORIES } from '../budget/categories';
+import { monthLabel } from '../budget/months';
 import Chart from '../charts/Chart';
 import ChartCard from '../components/ChartCard';
 import ExpensesSection from '../components/ExpensesSection';
@@ -14,9 +25,19 @@ const SETTING_KEY = 'budget.data';
 
 /** One line as typed. An empty name and amount means the line is still blank and is ignored. */
 type LineForm = { id: string; name: string; category: string; amount: string; frequency: BudgetFrequency };
-type BudgetForm = { incomes: LineForm[]; expenses: LineForm[] };
+/** Whether the average of the everyday spending (stored purchases) is counted among the expenses, and over what period. */
+type DailyForm = { include: boolean; period: ExpensePeriod };
+type BudgetForm = { incomes: LineForm[]; expenses: LineForm[]; daily: DailyForm };
 
-const EMPTY: BudgetForm = { incomes: [], expenses: [] };
+const PERIODS: { value: ExpensePeriod; label: string }[] = [
+  { value: 'LAST_3', label: 'Ostatnie 3 miesiące' },
+  { value: 'LAST_6', label: 'Ostatnie 6 miesięcy' },
+  { value: 'LAST_12', label: 'Ostatnie 12 miesięcy' },
+  { value: 'ALL', label: 'Od pierwszych zakupów' },
+];
+
+const DEFAULT_DAILY: DailyForm = { include: true, period: 'LAST_3' };
+const EMPTY: BudgetForm = { incomes: [], expenses: [], daily: DEFAULT_DAILY };
 
 const newLine = (category = ''): LineForm => ({ id: String(Date.now() + Math.random()), name: '', category, amount: '', frequency: 'MONTHLY' });
 
@@ -26,13 +47,18 @@ function parse(stored: string | null): BudgetForm {
   }
   try {
     const value = JSON.parse(stored) as Partial<BudgetForm>;
-    return { incomes: value.incomes ?? [], expenses: value.expenses ?? [] };
+    const period = PERIODS.some((p) => p.value === value.daily?.period) ? (value.daily?.period as ExpensePeriod) : DEFAULT_DAILY.period;
+    return {
+      incomes: value.incomes ?? [],
+      expenses: value.expenses ?? [],
+      daily: { include: value.daily?.include ?? DEFAULT_DAILY.include, period },
+    };
   } catch {
     return EMPTY;
   }
 }
 
-function toRequest(form: BudgetForm): BudgetRequest {
+function toRequest(form: BudgetForm, average: ExpenseAverage | null): BudgetRequest {
   const convert = (lines: LineForm[], label: string, withCategory: boolean) =>
     lines
       .filter((line) => line.name.trim() !== '' || line.amount.trim() !== '')
@@ -51,10 +77,33 @@ function toRequest(form: BudgetForm): BudgetRequest {
           frequency: line.frequency,
         };
       });
-  return { incomes: convert(form.incomes, 'Przychód', false), expenses: convert(form.expenses, 'Wydatek', true) };
+  // The everyday spending joins the typed expenses as one monthly line per category, so the chart adds them up.
+  const daily =
+    form.daily.include && average
+      ? average.categories.map((category) => ({ name: 'Wydatki codzienne', category: category.name, amount: category.total, frequency: 'MONTHLY' as const }))
+      : [];
+  return { incomes: convert(form.incomes, 'Przychód', false), expenses: [...convert(form.expenses, 'Wydatek', true), ...daily] };
 }
 
 const money = (value: number) => fmtMoney(String(value));
+
+/** What the summary does with the stored purchases, in words, so a zero or a small number is never a mystery. */
+function dailyNote(include: boolean, average: ExpenseAverage | null): string {
+  if (!include) {
+    return 'Zapisane zakupy nie wchodzą do podsumowania.';
+  }
+  if (!average) {
+    return 'Wczytywanie średniej…';
+  }
+  if (average.months === 0 || !average.from || !average.to) {
+    return 'Nie zapisano jeszcze żadnych zakupów, więc nic nie jest doliczane.';
+  }
+  const range = average.from === average.to ? monthLabel(average.to) : `${monthLabel(average.from)} – ${monthLabel(average.to)}`;
+  return (
+    `Doliczane do wydatków: ${fmtMoney(average.monthlyTotal)} miesięcznie, średnia z ${average.months} mies. (${range}). ` +
+    'Miesiące bez zakupów liczą się jako zero, a bieżący miesiąc w całości, nawet jeśli jeszcze trwa.'
+  );
+}
 
 /** A budget typed by the user. It is kept as a setting and summarized by the backend; no real portfolio data is read. */
 export default function BudgetPage() {
@@ -62,6 +111,8 @@ export default function BudgetPage() {
   const [loaded, setLoaded] = useState(false);
   const [summary, setSummary] = useState<BudgetSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [average, setAverage] = useState<ExpenseAverage | null>(null);
+  const [purchasesVersion, setPurchasesVersion] = useState(0);
   const saveTimer = useRef<number | undefined>(undefined);
   const calcTimer = useRef<number | undefined>(undefined);
 
@@ -74,6 +125,16 @@ export default function BudgetPage() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  // The average is computed by the backend from the stored purchases; it is fetched again when they or the period change.
+  useEffect(() => {
+    if (!loaded) {
+      return;
+    }
+    fetchExpenseAverage(form.daily.period)
+      .then(setAverage)
+      .catch((e: Error) => setError(e.message));
+  }, [loaded, form.daily.period, purchasesVersion]);
+
   useEffect(() => {
     if (!loaded) {
       return;
@@ -81,7 +142,7 @@ export default function BudgetPage() {
     window.clearTimeout(calcTimer.current);
     calcTimer.current = window.setTimeout(() => {
       try {
-        const request = toRequest(form);
+        const request = toRequest(form, average);
         runBudget(request)
           .then((result) => {
             setSummary(result);
@@ -93,7 +154,7 @@ export default function BudgetPage() {
       }
     }, 350);
     return () => window.clearTimeout(calcTimer.current);
-  }, [form, loaded]);
+  }, [form, loaded, average]);
 
   const change = (next: BudgetForm) => {
     setForm(next);
@@ -172,9 +233,32 @@ export default function BudgetPage() {
       <section className="card">
         <h2>Wydatki</h2>
         {lines('expenses')}
+        <div className="daily-include">
+          <label className="expense-duplicate">
+            <input
+              type="checkbox"
+              checked={form.daily.include}
+              onChange={(e) => change({ ...form, daily: { ...form.daily, include: e.target.checked } })}
+            />
+            <span>Wliczaj do wydatków średnią miesięczną z zapisanych zakupów (sekcja „Wydatki codzienne” niżej)</span>
+          </label>
+          {form.daily.include && (
+            <label className="sim-field">
+              <span>Średnia z okresu</span>
+              <select value={form.daily.period} onChange={(e) => change({ ...form, daily: { ...form.daily, period: e.target.value as ExpensePeriod } })}>
+                {PERIODS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <p className="muted small">{dailyNote(form.daily.include, average)}</p>
+        </div>
       </section>
 
-      <ExpensesSection />
+      <ExpensesSection onChanged={() => setPurchasesVersion((n) => n + 1)} />
 
       {error && <Notice kind="fail" where="Budżet">{error}</Notice>}
       {summary && <Results summary={summary} />}

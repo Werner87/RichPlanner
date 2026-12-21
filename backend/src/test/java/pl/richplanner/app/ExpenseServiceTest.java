@@ -186,6 +186,93 @@ class ExpenseServiceTest {
         assertThrows(NoSuchElementException.class, () -> service.delete(id));
     }
 
+    private void buy(String file, String day, String category, String total) throws IOException {
+        service.importFile(file(file, "Nazwa;Cena;Ilość;Razem\nTowar "+ file +";"+ total +";1;"+ total +"\n"),
+                new ImportRequest(day, null, category, false));
+    }
+
+    @Test
+    void averageIsZeroWithoutPurchases() {
+        ExpenseService.Average average = service.average(ExpenseService.Period.LAST_3);
+
+        assertEquals(0, average.months());
+        assertNull(average.from());
+        assertEquals(0, average.monthlyTotal().signum());
+        assertTrue(average.categories().isEmpty());
+    }
+
+    @Test
+    void averageCountsMonthsWithoutPurchasesAsZero() throws IOException {
+        // the clock is in October 2026: August and October have purchases, September has none
+        buy("a.csv", "2026-08-10", "Jedzenie", "100,00");
+        buy("b.csv", "2026-10-05", "Jedzenie", "200,00");
+        buy("c.csv", "2026-10-06", "Transport", "100,00");
+
+        ExpenseService.Average average = service.average(ExpenseService.Period.LAST_3);
+
+        assertEquals(3, average.months());
+        assertEquals("2026-08", average.from());
+        assertEquals("2026-10", average.to());
+        assertEquals(d("133.33"), average.monthlyTotal());
+        assertEquals("Jedzenie", average.categories().get(0).name());
+        assertEquals(d("100.00"), average.categories().get(0).total());
+        assertEquals(d("33.33"), average.categories().get(1).total());
+    }
+
+    @Test
+    void averageNeverReachesBackBeforeTheFirstPurchase() throws IOException {
+        buy("a.csv", "2026-10-05", "Jedzenie", "300,00");
+
+        for (ExpenseService.Period period : ExpenseService.Period.values()) {
+            ExpenseService.Average average = service.average(period);
+            assertEquals(1, average.months(), period.name());
+            assertEquals(d("300.00"), average.monthlyTotal(), period.name());
+        }
+    }
+
+    @Test
+    void averageWindowIsLimitedByThePeriodButAllReachesTheFirstPurchase() throws IOException {
+        buy("a.csv", "2026-01-10", "Jedzenie", "120,00");
+        buy("b.csv", "2026-10-10", "Jedzenie", "30,00");
+
+        assertEquals(3, service.average(ExpenseService.Period.LAST_3).months());
+        assertEquals(d("10.00"), service.average(ExpenseService.Period.LAST_3).monthlyTotal());
+        assertEquals(10, service.average(ExpenseService.Period.ALL).months());
+        assertEquals(d("15.00"), service.average(ExpenseService.Period.ALL).monthlyTotal());
+        assertEquals(10, service.average(ExpenseService.Period.LAST_12).months());
+    }
+
+    @Test
+    void averageTotalIsTheSumOfItsRoundedCategories() throws IOException {
+        buy("a.csv", "2026-08-10", "Jedzenie", "10,00");
+        buy("b.csv", "2026-09-10", "Transport", "10,00");
+        buy("c.csv", "2026-10-10", "Zdrowie", "10,00");
+
+        ExpenseService.Average average = service.average(ExpenseService.Period.LAST_3);
+
+        // 3 x 3.33: the total is what the rounded category lines add up to, not the exact 10.00
+        assertEquals(d("9.99"), average.monthlyTotal());
+        java.math.BigDecimal parts = average.categories().stream().map(ExpenseService.CategoryTotal::total)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        assertEquals(0, average.monthlyTotal().compareTo(parts));
+        assertThrows(IllegalArgumentException.class, () -> service.average(null));
+    }
+
+    @Test
+    void deletingAMonthRemovesOnlyThatMonth() throws IOException {
+        buy("a.csv", "2026-10-05", "Jedzenie", "10,00");
+        buy("b.csv", "2026-10-06", "Jedzenie", "20,00");
+        buy("c.csv", "2026-09-30", "Jedzenie", "30,00");
+
+        assertEquals(2, service.deleteMonth("2026-10"));
+
+        assertTrue(service.month("2026-10").isEmpty());
+        assertEquals(1, service.month("2026-09").size());
+        assertThrows(NoSuchElementException.class, () -> service.deleteMonth("2026-10"));
+        assertThrows(IllegalArgumentException.class, () -> service.deleteMonth("październik"));
+        assertThrows(IllegalArgumentException.class, () -> service.deleteMonth(null));
+    }
+
     @Test
     void rejectsAMonthItCannotRead() {
         assertThrows(IllegalArgumentException.class, () -> service.month("październik"));

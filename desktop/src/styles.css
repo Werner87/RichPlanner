@@ -1239,3 +1239,16 @@ input.narrow {
 .row-active td {
   font-weight: 600;
 }
+
+/* ---- Everyday spending counted in the budget ---- */
+
+.daily-include {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+}
+
+.daily-include .sim-field {
+  max-width: 260px;
+  margin-top: 8px;
+}

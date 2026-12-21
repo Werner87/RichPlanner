@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  deleteExpenseMonth,
   deleteExpensePurchase,
   fetchExpenseMonth,
   fetchExpenseMonths,
@@ -10,6 +11,7 @@ import {
   type ExpensePurchase,
 } from '../api';
 import { CATEGORIES } from '../budget/categories';
+import { monthLabel } from '../budget/months';
 import Chart from '../charts/Chart';
 import { useChartTheme } from '../charts/chartTheme';
 import { fmtDate, fmtMoney, fmtQuantity } from '../format';
@@ -26,18 +28,13 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-const monthLabel = (month: string) => {
-  const [year, number] = month.split('-').map(Number);
-  return new Date(year, number - 1, 1).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
-};
-
 const money = (value: number) => fmtMoney(String(value));
 
 /**
  * Everyday spending: a receipt or shopping list is read from a CSV file, checked in a preview, and stored item by
  * item. Nothing is stored before the user confirms the preview, and a file with errors cannot be stored at all.
  */
-export default function ExpensesSection() {
+export default function ExpensesSection({ onChanged }: { onChanged?: () => void }) {
   const [months, setMonths] = useState<ExpenseMonth[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [purchases, setPurchases] = useState<ExpensePurchase[]>([]);
@@ -54,6 +51,12 @@ export default function ExpensesSection() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+
+  /** Reloads the lists and tells the page, whose summary counts these purchases. */
+  const changed = () => {
+    setRefresh((n) => n + 1);
+    onChanged?.();
+  };
 
   useEffect(() => {
     fetchExpenseMonths()
@@ -108,7 +111,7 @@ export default function ExpensesSection() {
       setPreview(null);
       setStore('');
       setOpen(stored.purchasedOn.slice(0, 7));
-      setRefresh((n) => n + 1);
+      changed();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,7 +128,25 @@ export default function ExpensesSection() {
     try {
       await deleteExpensePurchase(purchase.id);
       setSaved(null);
-      setRefresh((n) => n + 1);
+      changed();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const removeMonth = async (month: ExpenseMonth) => {
+    const what = `${monthLabel(month.month)}: ${month.purchases} zakupów, ${month.items} pozycji, razem ${fmtMoney(month.total)}`;
+    if (!window.confirm(`Usunąć wszystkie zakupy z miesiąca (${what})? Tego nie da się cofnąć.`)) {
+      return;
+    }
+    setError(null);
+    try {
+      await deleteExpenseMonth(month.month);
+      setSaved(null);
+      if (open === month.month) {
+        setOpen(null);
+      }
+      changed();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -283,6 +304,9 @@ export default function ExpensesSection() {
                   <button className="btn ghost" onClick={() => setOpen(month.month === open ? null : month.month)}>
                     {month.month === open ? 'Ukryj' : 'Pokaż'}
                   </button>
+                  <button className="btn ghost" onClick={() => removeMonth(month)}>
+                    Usuń
+                  </button>
                 </td>
               </tr>
             ))}
@@ -300,6 +324,17 @@ export default function ExpensesSection() {
                 <span>{purchase.store ?? 'bez nazwy sklepu'}</span>
                 <span className="num">{fmtMoney(purchase.total)}</span>
                 <span className="muted small">{purchase.items.length} poz.</span>
+                <button
+                  className="btn ghost small-btn"
+                  onClick={(e) => {
+                    // a button inside <summary> would also open or close the card
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void remove(purchase);
+                  }}
+                >
+                  Usuń
+                </button>
               </summary>
               <div className="table-scroll">
                 <table>
@@ -324,11 +359,6 @@ export default function ExpensesSection() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-              <div className="actions">
-                <button className="btn ghost" onClick={() => remove(purchase)}>
-                  Usuń te zakupy
-                </button>
               </div>
             </details>
           ))}
