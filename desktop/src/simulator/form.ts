@@ -1,4 +1,4 @@
-import type { AccountView, SimulationRequest, StartMode, ValueBasis } from '../api';
+import type { AccountView, LifeEventKind, SimulationRequest, StartMode, ValueBasis } from '../api';
 
 export const SETTING_KEY = 'simulator.form';
 
@@ -11,6 +11,15 @@ export type AccountForm = {
   taxMode: TaxMode;
   taxCustom: string;
   ret: string;
+};
+
+/** One life event as typed: month as YYYY-MM, amount in PLN. An empty account means the only or the typed-in one. */
+export type EventForm = {
+  id: string;
+  month: string;
+  kind: LifeEventKind;
+  amount: string;
+  accountId: string;
 };
 
 /** What the user typed. Percentages are written as percent ("7" or "7,5"), money as plain numbers. */
@@ -35,6 +44,7 @@ export type FormState = {
   goalBasis: ValueBasis;
   withdrawalRate: string;
   withdrawalAmount: string;
+  events: EventForm[];
 };
 
 export const REGULAR_TAX_PERCENT = '19';
@@ -60,6 +70,7 @@ export const DEFAULT_FORM: FormState = {
   goalBasis: 'NET_REAL',
   withdrawalRate: '',
   withdrawalAmount: '',
+  events: [],
 };
 
 /** A regular account is taxed on gains; an IKE is assumed tax-free for qualifying withdrawals. Both can be changed. */
@@ -164,6 +175,17 @@ export function toRequest(form: FormState, accountNames: Record<string, string> 
     goalBasis: goal == null ? null : form.goalBasis,
     withdrawalRate: rate == null ? null : fraction(rate),
     withdrawalAmount: oneOff == null ? null : money(oneOff),
+    events: (form.events ?? []).map((event, index) => {
+      if (!/^\d{4}-\d{2}$/.test(event.month)) {
+        throw new Error(`Wydarzenie ${index + 1}: wybierz miesiąc.`);
+      }
+      return {
+        accountId: manual || event.accountId === '' ? null : Number(event.accountId),
+        date: `${event.month}-01`,
+        kind: event.kind,
+        amount: money(number(event.amount, `Wydarzenie ${index + 1}: kwota`)),
+      };
+    }),
   };
 }
 

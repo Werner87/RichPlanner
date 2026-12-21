@@ -1128,3 +1128,265 @@ input.narrow {
   font-size: 11px;
   color: var(--muted, #8a8f98);
 }
+/* ---- Life events ---- */
+
+.event-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.event-row .sim-field {
+  min-width: 150px;
+}
+
+/* ---- Budget ---- */
+
+.budget-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.budget-row .sim-field {
+  min-width: 150px;
+}
+
+
+/* ---- Everyday expenses (CSV) ---- */
+
+.expense-format {
+  margin: 8px 0 12px;
+}
+
+.expense-format summary {
+  cursor: pointer;
+  color: var(--accent, inherit);
+}
+
+.expense-example {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.expense-preview {
+  margin-top: 12px;
+}
+
+.expense-notes {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.expense-warnings {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warn, #c98a00);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.table-scroll {
+  max-height: 320px;
+  overflow: auto;
+  margin: 8px 0;
+}
+
+.expense-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.expense-fields .sim-field {
+  flex: 1 1 180px;
+}
+
+.expense-duplicate {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.expense-purchase {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+  border-radius: 8px;
+}
+
+.expense-purchase summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.row-active td {
+  font-weight: 600;
+}
+
+/* ---- Everyday spending counted in the budget ---- */
+
+.daily-include {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border, rgba(128, 128, 128, 0.35));
+}
+
+.daily-include .sim-field {
+  max-width: 260px;
+  margin-top: 8px;
+}
+
+.daily-period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.daily-period .sim-field {
+  margin-top: 8px;
+}
+
+.daily-period input[type='number'] {
+  width: 110px;
+}
+
+/* ---- Delete buttons: only the text is red, the frame and background stay like any other button ---- */
+
+.btn.remove {
+  color: var(--fail);
+}
+
+.btn.remove:hover:not(:disabled) {
+  color: var(--fail);
+}
+
+.btn.remove:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--fail) 60%, transparent);
+  outline-offset: 2px;
+}
+/* ---- Motion in the manner of iOS: soft springs, short distances, a reaction to every touch ---- */
+
+:root {
+  --ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.btn,
+.nav-item,
+.seg-item {
+  transition:
+    background-color 0.22s var(--ios),
+    border-color 0.22s var(--ios),
+    color 0.22s var(--ios),
+    box-shadow 0.28s var(--ios),
+    transform 0.34s var(--spring);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.btn:active:not(:disabled),
+.seg-item:active:not(:disabled),
+.nav-item:active {
+  transform: scale(0.95);
+  box-shadow: none;
+  transition-duration: 0.08s;
+}
+
+.tile {
+  transition: transform 0.34s var(--spring), border-color 0.22s var(--ios), box-shadow 0.28s var(--ios);
+}
+
+.tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+input,
+select,
+textarea {
+  transition: border-color 0.22s var(--ios), box-shadow 0.28s var(--ios), background-color 0.22s var(--ios);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+tbody tr {
+  transition: background-color 0.2s var(--ios);
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* things that appear: new rows, notices, opened sections, dialogs, tooltips */
+
+.budget-row,
+.event-row,
+.expense-purchase,
+.expense-preview,
+.notice,
+.clear-confirm {
+  animation: pop-in 0.42s var(--spring) backwards;
+}
+
+details[open] > :not(summary) {
+  animation: reveal 0.36s var(--ios) backwards;
+}
+
+.overlay {
+  animation: fade-in 0.22s var(--ios) backwards;
+}
+
+.dialog {
+  animation: sheet-in 0.42s var(--spring) backwards;
+}
+
+.help-tip {
+  animation: fade-in 0.16s var(--ios) backwards;
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.95); }
+}
+
+/* the delete button of an account sits at the far end of the card header */
+.card-head .btn.remove {
+  margin-left: auto;
+  align-self: center;
+}

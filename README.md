@@ -24,10 +24,22 @@ Instalator nie jest podpisany cyfrowo, więc Windows może pokazać ostrzeżenie
   i wykresy możesz ukrywać i przestawiać, a wykresy mają widok kołowy, tabelę i wybór okresu.
 - **Symulator:** prognoza z Twojego portfela lub z wpisanych kwot. Uwzględnia wpłaty, stopę zwrotu, inflację,
   koszty i podatek, a wynik pokazuje brutto, po podatku i realnie. Każde konto (np. IKE) ma własne ustawienia.
+  Możesz dodać wydarzenia życiowe: jednorazową wpłatę lub wypłatę albo zmianę miesięcznej wpłaty od wybranego miesiąca.
+- **Niezależność finansowa:** z miesięcznych wydatków i stopy wypłaty liczy kwotę docelową, postęp i przewidywaną
+  datę jej osiągnięcia, w kilku wariantach (oszczędnym, standardowym i komfortowym).
+- **Plan i rzeczywistość:** nakłada zapisany plan na prawdziwą historię wartości z Twoich importów i pokazuje, czy jesteś
+  przed planem, czy za nim.
+- **Budżet:** przychody i wydatki (miesięczne lub roczne), nadwyżka, stopa oszczędności i podział na kategorie.
+  Do wydatków możesz doliczyć średnią z zapisanych zakupów codziennych, z wybranego okresu.
+- **Wydatki codzienne:** import zakupów z pliku CSV (nazwa produktu, cena za sztukę, ilość, cena razem) z podglądem
+  przed zapisem. Data i sklep są podpowiadane z nazwy pliku, a ten sam plik nie wejdzie dwa razy. Zakupy widać
+  w podziale na miesiące i kategorie i można je usunąć.
 - **Scenariusze:** zapisywanie, kopiowanie i porównywanie założeń, porównanie opcji dla wolnej gotówki oraz test
-  na danych historycznych instrumentu.
-- **Kopia zapasowa** w jednym pliku, przywracanie i czyszczenie danych.
-- Ciemny i jasny motyw, podpowiedzi przy trudniejszych pojęciach.
+  na danych historycznych instrumentu, wczytywanych z pliku CSV albo pobieranych z internetu na Twoje polecenie.
+- **Kopia zapasowa** w jednym pliku, przywracanie i czyszczenie danych. Usunąć można też pojedyncze konto razem
+  z jego importami (przed usunięciem powstaje kopia awaryjna).
+- Ciemny i jasny motyw, podpowiedzi przy trudniejszych pojęciach, płynne animacje i możliwość przestawiania modułów
+  przeciąganiem z wciśniętym Ctrl.
 
 Prognozy są zawsze oznaczone jako prognozy i nigdy nie mieszają się z danymi rzeczywistymi z raportów.
 
@@ -44,6 +56,9 @@ Prognozy są zawsze oznaczone jako prognozy i nigdy nie mieszają się z danymi 
 W menu „Aktualizacje” aplikacja sprawdza, czy jest nowsza wersja, i po Twojej zgodzie pobiera ją, instaluje i
 uruchamia się ponownie. Przed instalacją zapisuje kopię awaryjną danych w folderze `backups-auto`. Pierwszą wersję
 z tą funkcją trzeba zainstalować ręcznie, kolejne aktualizują się z poziomu aplikacji.
+
+Co zmieniło się w danej wersji, opisuje strona [wydań](https://github.com/Werner87/RichPlanner/releases). Ten plik
+opisuje aplikację ogólnie i zmienia się tylko wtedy, gdy zmienia się to, co aplikacja potrafi.
 
 ## Zastrzeżenie
 

@@ -204,7 +204,7 @@ export default function CashAllocation() {
                   )}
                 </td>
                 <td>
-                  <button className="btn ghost small-btn" onClick={() => update({ options: form.options.filter((o) => o.key !== option.key) })}>
+                  <button className="btn remove small-btn" onClick={() => update({ options: form.options.filter((o) => o.key !== option.key) })}>
                     Usuń
                   </button>
                 </td>

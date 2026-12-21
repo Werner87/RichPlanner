@@ -25,6 +25,11 @@ const CLEAR_OPTIONS: { scope: ClearScope; title: string; text: string }[] = [
     text: 'Scenariusze z ekranu Scenariusze. Ostatnie ustawienia formularzy zostają.',
   },
   {
+    scope: 'EXPENSES',
+    title: 'Wydatki codzienne',
+    text: 'Zakupy zaimportowane z plików CSV (paragony, listy zakupów) razem z ich pozycjami. Przychody i wydatki wpisane w Budżecie ręcznie zostają.',
+  },
+  {
     scope: 'EVERYTHING',
     title: 'Wszystko',
     text: 'Całość powyżej oraz karty instrumentów (ISIN, notatki, obrazy) i wszystkie ustawienia, w tym układ Dashboardu. Aplikacja wraca do stanu po świeżej instalacji.',

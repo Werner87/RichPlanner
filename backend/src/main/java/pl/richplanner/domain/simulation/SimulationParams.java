@@ -2,6 +2,7 @@ package pl.richplanner.domain.simulation;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 import pl.richplanner.domain.tax.TaxModel;
 
@@ -18,6 +19,7 @@ import pl.richplanner.domain.tax.TaxModel;
  * @param horizonMonths         number of simulated months (1..{@value #MAX_HORIZON_MONTHS})
  * @param startDate             date the initial capital is valued on
  * @param taxModel              tax assumption used for the net figures
+ * @param events                life events (deposits, withdrawals, contribution changes), at most {@value #MAX_EVENTS}
  */
 public record SimulationParams(
         BigDecimal initialCapital,
@@ -29,9 +31,27 @@ public record SimulationParams(
         BigDecimal annualFee,
         int horizonMonths,
         LocalDate startDate,
-        TaxModel taxModel) {
+        TaxModel taxModel,
+        List<LifeEvent> events) {
 
     public static final int MAX_HORIZON_MONTHS = 1200;
+    public static final int MAX_EVENTS = 50;
+
+    /** Without life events. */
+    public SimulationParams(
+            BigDecimal initialCapital,
+            BigDecimal initialCostBasis,
+            BigDecimal monthlyContribution,
+            BigDecimal annualContributionGrowth,
+            BigDecimal annualReturn,
+            BigDecimal annualInflation,
+            BigDecimal annualFee,
+            int horizonMonths,
+            LocalDate startDate,
+            TaxModel taxModel) {
+        this(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth, annualReturn,
+                annualInflation, annualFee, horizonMonths, startDate, taxModel, List.of());
+    }
 
     public SimulationParams {
         Objects.requireNonNull(initialCapital, "initialCapital");
@@ -43,6 +63,7 @@ public record SimulationParams(
         Objects.requireNonNull(annualFee, "annualFee");
         Objects.requireNonNull(startDate, "startDate");
         Objects.requireNonNull(taxModel, "taxModel");
+        events = events == null ? List.of() : List.copyOf(events);
         if (initialCapital.signum() < 0) {
             throw new IllegalArgumentException("initialCapital must be non-negative");
         }
@@ -60,6 +81,14 @@ public record SimulationParams(
         }
         if (horizonMonths < 1 || horizonMonths > MAX_HORIZON_MONTHS) {
             throw new IllegalArgumentException("horizonMonths must be within [1, " + MAX_HORIZON_MONTHS + "]");
+        }
+        if (events.size() > MAX_EVENTS) {
+            throw new IllegalArgumentException("at most " + MAX_EVENTS + " life events");
+        }
+        for (LifeEvent event : events) {
+            if (event.month() > horizonMonths) {
+                throw new IllegalArgumentException("life event after the end of the simulation");
+            }
         }
     }
 
@@ -86,37 +115,43 @@ public record SimulationParams(
 
     public SimulationParams withInitialCostBasis(BigDecimal value) {
         return new SimulationParams(initialCapital, value, monthlyContribution, annualContributionGrowth,
-                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel);
+                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel, events);
     }
 
     public SimulationParams withMonthlyContribution(BigDecimal value) {
         return new SimulationParams(initialCapital, initialCostBasis, value, annualContributionGrowth,
-                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel);
+                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel, events);
     }
 
     public SimulationParams withAnnualContributionGrowth(BigDecimal value) {
         return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, value,
-                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel);
+                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel, events);
     }
 
     public SimulationParams withAnnualReturn(BigDecimal value) {
         return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth,
-                value, annualInflation, annualFee, horizonMonths, startDate, taxModel);
+                value, annualInflation, annualFee, horizonMonths, startDate, taxModel, events);
     }
 
     public SimulationParams withAnnualFee(BigDecimal value) {
         return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth,
-                annualReturn, annualInflation, value, horizonMonths, startDate, taxModel);
+                annualReturn, annualInflation, value, horizonMonths, startDate, taxModel, events);
     }
 
     public SimulationParams withHorizonMonths(int value) {
         return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth,
-                annualReturn, annualInflation, annualFee, value, startDate, taxModel);
+                annualReturn, annualInflation, annualFee, value,
+                startDate, taxModel, events.stream().filter(e -> e.month() <= value).toList());
     }
 
     public SimulationParams withTaxModel(TaxModel value) {
         return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth,
-                annualReturn, annualInflation, annualFee, horizonMonths, startDate, value);
+                annualReturn, annualInflation, annualFee, horizonMonths, startDate, value, events);
+    }
+
+    public SimulationParams withEvents(List<LifeEvent> value) {
+        return new SimulationParams(initialCapital, initialCostBasis, monthlyContribution, annualContributionGrowth,
+                annualReturn, annualInflation, annualFee, horizonMonths, startDate, taxModel, value);
     }
 
     private static void requireAboveMinusOne(BigDecimal value, String name) {

@@ -17,6 +17,7 @@ import ChartCard from '../components/ChartCard';
 import Tile from '../components/Tile';
 import Help from '../help/Help';
 import type { TermKey } from '../help/glossary';
+import type { LifeEventKind } from '../api';
 import { fmtDate, fmtMoney, fmtPercent, signClass } from '../format';
 import {
   BASIS_FIELD,
@@ -29,6 +30,7 @@ import {
   toRequest,
   withAccounts,
   type AccountForm,
+  type EventForm,
   type FormState,
   type TaxMode,
 } from '../simulator/form';
@@ -36,6 +38,14 @@ import {
 type Props = { onNavigate: (page: string) => void };
 
 const money = (value: number) => fmtMoney(String(value));
+
+/** A new event, by default a one-off deposit next month. */
+function newEvent(): EventForm {
+  const next = new Date();
+  next.setMonth(next.getMonth() + 1);
+  const month = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+  return { id: String(Date.now() + Math.random()), month, kind: 'DEPOSIT', amount: '', accountId: '' };
+}
 
 function Field({ label, hint, help, children }: { label: string; hint?: string; help?: TermKey; children: ReactNode }) {
   return (
@@ -277,6 +287,59 @@ export default function SimulatorPage({ onNavigate }: Props) {
               </label>
             </>
           )}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>
+          Wydarzenia życiowe
+          <Help term="lifeEvents" />
+        </h2>
+        <p className="muted small">
+          Dodaj to, co zmieni plan w konkretnym miesiącu: jednorazową wpłatę lub wypłatę albo nową wysokość miesięcznej wpłaty. Wypłata płaci podatek od swojej
+          części zysku i nie może przekroczyć wartości portfela.
+        </p>
+        {form.events.map((event) => {
+          const patch = (change: Partial<EventForm>) =>
+            update('events', form.events.map((e) => (e.id === event.id ? { ...e, ...change } : e)));
+          const picked = accounts.filter((a) => form.accounts[String(a.id)]?.selected);
+          return (
+            <div key={event.id} className="event-row">
+              <Field label="Miesiąc">
+                <input type="month" value={event.month} onChange={(e) => patch({ month: e.target.value })} />
+              </Field>
+              <Field label="Co się dzieje">
+                <select value={event.kind} onChange={(e) => patch({ kind: e.target.value as LifeEventKind })}>
+                  <option value="DEPOSIT">Jednorazowa wpłata</option>
+                  <option value="WITHDRAWAL">Jednorazowa wypłata</option>
+                  <option value="CONTRIBUTION_CHANGE">Nowa wpłata miesięczna</option>
+                </select>
+              </Field>
+              <Field label={event.kind === 'CONTRIBUTION_CHANGE' ? 'Nowa kwota miesięcznie (PLN)' : 'Kwota (PLN)'}>
+                <input value={event.amount} onChange={(e) => patch({ amount: e.target.value })} inputMode="decimal" />
+              </Field>
+              {form.mode === 'PORTFOLIO' && picked.length > 1 && (
+                <Field label="Konto">
+                  <select value={event.accountId} onChange={(e) => patch({ accountId: e.target.value })}>
+                    <option value="">Wybierz konto…</option>
+                    {picked.map((a) => (
+                      <option key={a.id} value={String(a.id)}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <button className="btn remove" onClick={() => update('events', form.events.filter((e) => e.id !== event.id))}>
+                Usuń
+              </button>
+            </div>
+          );
+        })}
+        <div className="actions">
+          <button className="btn" onClick={() => update('events', [...form.events, newEvent()])}>
+            Dodaj wydarzenie
+          </button>
         </div>
       </section>
 

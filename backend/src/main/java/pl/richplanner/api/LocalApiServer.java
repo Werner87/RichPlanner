@@ -31,7 +31,7 @@ import pl.richplanner.infra.xlsx.XtbReportParser;
 public final class LocalApiServer {
 
     public static final String TOKEN_HEADER = "X-RichPlanner-Token";
-    public static final String VERSION = "0.2.2";
+    public static final String VERSION = "0.3.0";
 
     private static final int MAX_BODY_BYTES = 1024 * 1024;
 
@@ -77,6 +77,10 @@ public final class LocalApiServer {
         new SettingsRoutes(database).register(router);
         SimulationService simulationService = new SimulationService(portfolioService, Clock.systemUTC());
         new SimulationRoutes(simulationService).register(router);
+        new FiRoutes(new pl.richplanner.app.FiService(portfolioService, Clock.systemUTC())).register(router);
+        new PlanVsActualRoutes(new pl.richplanner.app.PlanVsActualService(portfolioService)).register(router);
+        new BudgetRoutes(new pl.richplanner.app.BudgetService()).register(router);
+        new ExpenseRoutes(new pl.richplanner.app.ExpenseService(database, Clock.systemUTC())).register(router);
         pl.richplanner.app.BackupService backupService = new pl.richplanner.app.BackupService(database, dataDir, VERSION, Clock.systemUTC());
         new BackupRoutes(backupService).register(router);
         new DataResetRoutes(new pl.richplanner.app.DataResetService(database, backupService, dataDir, Clock.systemUTC())).register(router);

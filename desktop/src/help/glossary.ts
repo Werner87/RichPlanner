@@ -156,6 +156,50 @@ export const GLOSSARY = {
     title: 'Kurs waluty',
     text: 'Instrument notowany w dolarach lub euro przeliczamy na złote według kursu z danego dnia, więc wynik zawiera także zmiany kursu. Potrzebujesz historii kursu (np. USD/PLN).',
   },
+  fiNumber: {
+    title: 'Kwota niezależności finansowej',
+    text: 'Kapitał, z którego możesz co roku wypłacać na wydatki bez wyczerpywania go, przy założonej stopie wypłaty. Liczymy ją jako roczne wydatki podzielone przez stopę wypłaty, powiększone o podatek od wypłat. Kwota jest w dzisiejszych cenach.',
+  },
+  safeWithdrawal: {
+    title: 'Stopa bezpiecznej wypłaty',
+    text: 'Jaki procent kapitału wypłacasz rocznie. Często przyjmuje się 3–4%, ale to reguła kciuka, a nie gwarancja. Niższa stopa daje większy zapas bezpieczeństwa i wyższą kwotę niezależności.',
+  },
+  coastFi: {
+    title: 'Coast FI',
+    text: 'Kapitał, który przy zadanych założeniach urośnie sam do kwoty niezależności w wybranym czasie, bez dalszych wpłat. Jeśli już go masz, możesz przestać dopłacać, a cel nadal będzie osiągnięty.',
+  },
+  gainShare: {
+    title: 'Udział zysku w wypłacie',
+    text: 'Podatek płacisz tylko od zysku, a nie od wpłaconego kapitału. To założenie mówi, jaka część każdej wypłaty jest zyskiem. Im dłużej inwestujesz, tym zwykle wyższa. Założenie do edycji, nie porada podatkowa.',
+  },
+  fiVariants: {
+    title: 'Warianty wydatków',
+    text: 'Ta sama kwota wydatków w trzech poziomach: oszczędny (mniej niż dziś), standardowy (tyle co dziś) i komfortowy (więcej). Pokazują, jak bardzo styl życia zmienia czas do niezależności.',
+  },
+  planVsActual: {
+    title: 'Plan kontra rzeczywistość',
+    text: 'Plan startuje od rzeczywistej wartości z wybranej daty importu i rośnie według założeń, które podajesz. Porównujemy go z prawdziwymi wycenami z kolejnych importów. Między importami nic nie dorysowujemy.',
+  },
+  monthsAhead: {
+    title: 'Przed planem / za planem',
+    text: 'O ile miesięcy wcześniej lub później plan osiągnąłby wartość, którą naprawdę masz. Dodatni wynik to jesteś przed planem, ujemny to za planem.',
+  },
+  marketEffect: {
+    title: 'Efekt rynku',
+    text: 'Różnica między rzeczywistością a planem po odjęciu tego, że wpłacałeś więcej lub mniej niż zakładał plan. Pokazuje, ile różnicy wynika z wyników inwestycji, a ile z Twoich wpłat.',
+  },
+  lifeEvents: {
+    title: 'Wydarzenia życiowe',
+    text: 'Rzeczy, które zmieniają plan w konkretnym miesiącu: jednorazowa wpłata (premia, spadek), jednorazowa wypłata (zakup), albo nowa wysokość miesięcznej wpłaty (podwyżka, przerwa). Przerwa to zmiana wpłaty na zero, a potem zmiana na dawną kwotę.',
+  },
+  savingsRate: {
+    title: 'Stopa oszczędności',
+    text: 'Jaką część dochodu zostawiasz po wydatkach: nadwyżka podzielona przez dochód. Przy ujemnej wartości wydajesz więcej, niż zarabiasz. To jeden z głównych czynników czasu dojścia do niezależności finansowej.',
+  },
+  budgetSurplus: {
+    title: 'Nadwyżka',
+    text: 'Dochody minus wydatki w przeliczeniu na miesiąc. To kwota, którą realnie możesz odkładać lub inwestować, o ile budżet jest kompletny.',
+  },
 } as const;
 
 export type TermKey = keyof typeof GLOSSARY;

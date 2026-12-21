@@ -166,7 +166,7 @@ export default function SavedScenarios({ onNavigate }: Props) {
                         Kopiuj
                       </button>
                       <button
-                        className="btn ghost small-btn"
+                        className="btn remove small-btn"
                         onClick={() => {
                           if (window.confirm(`Usunąć scenariusz „${scenario.name}”? Tej operacji nie można cofnąć. Dane portfela nie zostaną zmienione.`)) {
                             setSelected(selected.filter((id) => id !== scenario.id));

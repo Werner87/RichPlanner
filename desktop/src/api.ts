@@ -250,7 +250,13 @@ export type SimulationRequest = {
   goalBasis: ValueBasis | null;
   withdrawalRate: string | null;
   withdrawalAmount: string | null;
+  events?: EventRequest[] | null;
 };
+
+export type LifeEventKind = 'DEPOSIT' | 'WITHDRAWAL' | 'CONTRIBUTION_CHANGE';
+
+/** A date (only the month counts) and what happens: money in, money out, or a new monthly contribution. */
+export type EventRequest = { accountId: number | null; date: string; kind: LifeEventKind; amount: string };
 
 export type SimPoint = {
   month: number;
@@ -454,9 +460,183 @@ export const createBackup = (path: string) => send<BackupInfo>('POST', '/api/bac
 export const inspectBackup = (path: string) => send<BackupInfo>('POST', '/api/backup/inspect', { path });
 export const restoreBackup = (path: string) => send<RestoreResult>('POST', '/api/backup/restore', { path });
 
-export type ClearScope = 'PORTFOLIO' | 'MARKET' | 'SCENARIOS' | 'EVERYTHING';
+export type ClearScope = 'PORTFOLIO' | 'MARKET' | 'SCENARIOS' | 'EXPENSES' | 'EVERYTHING';
 export type ClearResult = { cleared: ClearScope[]; removed: Record<string, number>; safetyCopy: string | null };
 
 /** Clears the named kinds of data. With keepSafetyCopy the backend first writes a backup it can be restored from. */
 export const clearData = (scopes: ClearScope[], keepSafetyCopy: boolean) =>
   send<ClearResult>('POST', '/api/data/clear', { scopes, keepSafetyCopy });
+
+// ---- Financial independence ----
+
+export type FiRequest = {
+  startMode: StartMode;
+  capital: string | null;
+  monthlyExpenses: string | null;
+  withdrawalRate: string | null;
+  taxRate: string | null;
+  gainShare: string | null;
+  monthlyContribution: string | null;
+  contributionGrowth: string | null;
+  annualReturn: string | null;
+  annualInflation: string | null;
+  annualFee: string | null;
+  horizonYears: number | null;
+  currentAge: number | null;
+  targetYears: number | null;
+  leanShare: string | null;
+  fatShare: string | null;
+};
+
+export type FiVariant = {
+  name: 'LEAN' | 'STANDARD' | 'FAT';
+  monthlyExpenses: string;
+  fiNumber: string;
+  annualGross: string;
+  annualTax: string;
+  annualNet: string;
+  progress: string;
+  missing: string;
+  reached: boolean;
+  months: number | null;
+  date: string | null;
+  years: string | null;
+  ageAtFi: number | null;
+  coastNumber: string | null;
+  coastReached: boolean | null;
+};
+
+export type FiTarget = {
+  years: number;
+  achievable: boolean;
+  requiredMonthly: string | null;
+  currentMonthly: string;
+  extraMonthly: string | null;
+};
+
+export type FiLever = { label: string; months: number | null; deltaMonths: number | null };
+
+export type FiResponse = {
+  start: { mode: StartMode; startDate: string; capital: string };
+  variants: FiVariant[];
+  target: FiTarget | null;
+  levers: FiLever[];
+  path: { month: number; date: string; realValue: string; nominalValue: string }[];
+  notes: string[];
+};
+
+export const runFi = (body: FiRequest) => send<FiResponse>('POST', '/api/fi/run', body);
+// ---- Plan versus actual ----
+
+export type PlanVsActualRequest = {
+  accountId: number | null;
+  baselineDate: string | null;
+  monthlyContribution: string | null;
+  contributionGrowth: string | null;
+  annualReturn: string | null;
+  annualFee: string | null;
+};
+
+export type PlanComparison = {
+  date: string;
+  monthsSinceBaseline: number;
+  actual: string;
+  planned: string;
+  difference: string;
+  differenceRatio: string | null;
+  monthsAhead: number | null;
+  actualContributions: string;
+  plannedContributions: string;
+  marketEffect: string;
+};
+
+export type PlanVsActualResponse = {
+  baseline: { date: string; value: string };
+  points: PlanComparison[];
+  latest: PlanComparison;
+  availableBaselines: string[];
+  notes: string[];
+};
+
+export const runPlanVsActual = (body: PlanVsActualRequest) => send<PlanVsActualResponse>('POST', '/api/plan-vs-actual/run', body);
+// ---- Budget ----
+
+export type BudgetFrequency = 'MONTHLY' | 'YEARLY';
+export type BudgetLine = { name: string; category: string | null; amount: string; frequency: BudgetFrequency };
+export type BudgetRequest = { incomes: BudgetLine[]; expenses: BudgetLine[] };
+
+export type BudgetSummary = {
+  monthlyIncome: string;
+  monthlyExpenses: string;
+  monthlySurplus: string;
+  savingsRate: string | null;
+  annualIncome: string;
+  annualExpenses: string;
+  annualSurplus: string;
+  categories: { name: string; monthly: string; share: string }[];
+};
+
+export const runBudget = (body: BudgetRequest) => send<BudgetSummary>('POST', '/api/budget/summary', body);
+
+// ---- Everyday expenses (CSV receipts) ----
+
+export type ExpenseItem = { line: number; name: string; unitPrice: string; quantity: string; total: string };
+
+export type ExpensePreview = {
+  fileName: string;
+  encoding: string;
+  items: ExpenseItem[];
+  warnings: string[];
+  errors: string[];
+  total: string;
+  /** Set when a file with exactly this content was stored before. */
+  duplicate: { purchaseId: number; purchasedOn: string; store: string | null } | null;
+  /** Guessed from the file name; null when the name says nothing usable. */
+  suggestedDate: string | null;
+  suggestedStore: string | null;
+};
+
+export type ExpenseImport = { path: string; date: string; store: string; category: string; confirmDuplicate: boolean };
+export type ExpenseStored = { purchaseId: number; purchasedOn: string; store: string | null; items: number; total: string };
+
+export type ExpenseMonth = {
+  month: string;
+  total: string;
+  purchases: number;
+  items: number;
+  categories: { name: string; total: string }[];
+};
+
+export type ExpensePurchase = {
+  id: number;
+  purchasedOn: string;
+  store: string | null;
+  fileName: string | null;
+  total: string;
+  items: { name: string; category: string; unitPrice: string; quantity: string; total: string }[];
+};
+
+export const previewExpenses = (path: string) => send<ExpensePreview>('POST', '/api/expenses/preview', { path });
+export const importExpenses = (body: ExpenseImport) => send<ExpenseStored>('POST', '/api/expenses/import', body);
+export const fetchExpenseMonths = () => send<ExpenseMonth[]>('GET', '/api/expenses/months');
+export const fetchExpenseMonth = (month: string) => send<ExpensePurchase[]>('POST', '/api/expenses/month', { month });
+export const deleteExpensePurchase = (id: number) => send<void>('DELETE', `/api/expenses/purchases/${id}`);
+export type ExpensePeriod = 'THIS_MONTH' | 'LAST_2' | 'LAST_3' | 'LAST_6' | 'LAST_12' | 'ALL' | 'CUSTOM';
+
+/** Average monthly everyday spending over a window of calendar months; months without purchases count as zero. */
+export type ExpenseAverage = {
+  months: number;
+  from: string | null;
+  to: string | null;
+  monthlyTotal: string;
+  categories: { name: string; total: string }[];
+};
+
+/** \months\ is read only with the CUSTOM period (1 to 120). */
+export const fetchExpenseAverage = (period: ExpensePeriod, months?: number) =>
+  send<ExpenseAverage>('POST', '/api/expenses/average', period === 'CUSTOM' ? { period, months } : { period });
+export const deleteExpenseMonth = (month: string) => send<void>('DELETE', `/api/expenses/months/${month}`);
+export type AccountRemoval = { name: string; removed: Record<string, number>; safetyCopy: string | null };
+
+/** Removes the account with everything imported for it. A safety copy is written first unless told otherwise. */
+export const deleteAccount = (id: number) => send<AccountRemoval>('DELETE', `/api/accounts/${id}`);

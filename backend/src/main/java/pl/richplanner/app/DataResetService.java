@@ -33,6 +33,8 @@ public final class DataResetService {
         MARKET,
         /** Saved scenarios. */
         SCENARIOS,
+        /** Everyday spending imported from receipts (CSV). */
+        EXPENSES,
         /** All of the above plus instrument cards, pictures and every saved setting. */
         EVERYTHING
     }
@@ -43,6 +45,16 @@ public final class DataResetService {
      * @param safetyCopy absolute path of the safety backup, or null when none was requested
      */
     public record Result(List<Scope> cleared, Map<String, Integer> removed, String safetyCopy) {}
+
+    /**
+     * @param name       the account as it was called
+     * @param removed    rows removed, per table (only tables that had rows)
+     * @param safetyCopy absolute path of the safety backup, or null when none was requested
+     */
+    public record AccountRemoval(String name, Map<String, Integer> removed, String safetyCopy) {}
+
+    /** Settings that remember accounts by number; they would point at nothing after an account is gone. */
+    private static final List<String> ACCOUNT_SETTINGS = List.of("simulator.form", "scenarios.cash", "plan.form");
 
     private static final String SAFETY_PREFIX = "before-clear-";
 
@@ -78,6 +90,10 @@ public final class DataResetService {
             if (everything || scopes.contains(Scope.SCENARIOS)) {
                 delete(connection, removed, "scenario");
             }
+            if (everything || scopes.contains(Scope.EXPENSES)) {
+                delete(connection, removed, "expense_item");
+                delete(connection, removed, "expense_purchase");
+            }
             if (everything || scopes.contains(Scope.PORTFOLIO)) {
                 // Scenarios only remember which import they started from; they stay, without that link.
                 update(connection, "UPDATE scenario SET start_batch_id = NULL WHERE start_batch_id IS NOT NULL");
@@ -105,6 +121,51 @@ public final class DataResetService {
 
         List<Scope> cleared = new ArrayList<>(scopes);
         return new Result(cleared, removed, safety);
+    }
+
+    /**
+     * Removes one account with everything that came from its reports: sub-accounts, imports, operations, positions
+     * and valuations. Instrument cards, prices, exchange rates and saved scenarios are not tied to an account and
+     * stay; a scenario that started from one of the removed imports only loses that link.
+     */
+    public AccountRemoval deleteAccount(long accountId, boolean keepSafetyCopy) {
+        String name = database.withConnection(connection -> {
+            try (var statement = connection.prepareStatement("SELECT name FROM account WHERE id = ?")) {
+                statement.setLong(1, accountId);
+                try (var rows = statement.executeQuery()) {
+                    return rows.next() ? rows.getString(1) : null;
+                }
+            }
+        });
+        if (name == null) {
+            throw new java.util.NoSuchElementException("Nie ma takiego konta.");
+        }
+        String safety = keepSafetyCopy ? writeSafetyCopy() : null;
+
+        // accountId is a number from the request path, so it is safe to write into the statements
+        String id = Long.toString(accountId);
+        String batches = "(SELECT id FROM import_batch WHERE account_id = " + id + ")";
+        String lots = "(SELECT id FROM position_lot WHERE account_id = " + id + ")";
+        Map<String, Integer> removed = new LinkedHashMap<>();
+        database.runInTransaction(connection -> {
+            // Children first: foreign keys are enforced.
+            update(connection, "UPDATE scenario SET start_batch_id = NULL WHERE start_batch_id IN " + batches);
+            delete(connection, removed, "position_snapshot", "batch_id IN " + batches + " OR lot_id IN " + lots);
+            delete(connection, removed, "cash_snapshot", "account_id = " + id + " OR batch_id IN " + batches);
+            delete(connection, removed, "cash_operation", "account_id = " + id);
+            delete(connection, removed, "position_lot", "account_id = " + id);
+            delete(connection, removed, "import_batch", "account_id = " + id);
+            delete(connection, removed, "product", "account_id = " + id);
+            delete(connection, removed, "account", "id = " + id);
+            for (String key : ACCOUNT_SETTINGS) {
+                try (var statement = connection.prepareStatement("DELETE FROM app_setting WHERE key = ?")) {
+                    statement.setString(1, key);
+                    statement.executeUpdate();
+                }
+            }
+        });
+        compactDatabase();
+        return new AccountRemoval(name, removed, safety);
     }
 
     // ---- safety copy ----
