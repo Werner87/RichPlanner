@@ -116,6 +116,108 @@ class DataResetServiceTest {
         }
     }
 
+    /** A second account with its own import, so removing one can be told apart from removing all. */
+    private void seedSecondAccount() {
+        exec(
+                "INSERT INTO account (id, xtb_number, name, type) VALUES (2, '222', 'Drugie', 'IKE')",
+                "INSERT INTO product (id, account_id, name, default_currency) VALUES (2, 2, 'IKE', 'PLN')",
+                "INSERT INTO import_batch (id, account_id, file_name, file_sha256, report_type, as_of, imported_at, status)"
+                        + " VALUES (2, 2, 'b.xlsx', 'def', 'PLN', '2026-12-20', '2026-12-20T10:00:00Z', 'COMPLETED')",
+                "INSERT INTO cash_operation (id, account_id, product_id, xtb_op_id, xtb_type, kind, occurred_at, amount, batch_id)"
+                        + " VALUES (2, 2, 2, 'x2', 'Deposit', 'DEPOSIT', '2026-01-01T00:00:00Z', '50.00', 2)",
+                "INSERT INTO position_lot (id, account_id, product_id, xtb_position_id, instrument_id, opened_at, volume, open_price, first_batch_id)"
+                        + " VALUES (2, 2, 2, 'p2', 1, '2026-01-02T00:00:00Z', '2', '10', 2)",
+                "INSERT INTO position_snapshot (id, batch_id, lot_id, as_of, volume, value_pln) VALUES (2, 2, 2, '2026-12-20', '2', '24')",
+                "INSERT INTO cash_snapshot (batch_id, account_id, as_of, balance) VALUES (2, 2, '2026-12-20', '7.00')",
+                "INSERT INTO scenario (id, name, start_mode, start_date, start_batch_id, params_json, created_at, updated_at)"
+                        + " VALUES (2, 'S2', 'PORTFOLIO', '2026-12-20', 2, '{}', '2026-12-20T10:00:00Z', '2026-12-20T10:00:00Z')",
+                "INSERT INTO app_setting (key, value) VALUES ('plan.form', '{}')");
+    }
+
+    private Long startBatchOf(int scenarioId) {
+        return database.withConnection((Connection connection) -> {
+            try (var statement = connection.prepareStatement("SELECT start_batch_id FROM scenario WHERE id = ?")) {
+                statement.setInt(1, scenarioId);
+                try (var rows = statement.executeQuery()) {
+                    rows.next();
+                    long value = rows.getLong(1);
+                    return rows.wasNull() ? null : value;
+                }
+            }
+        });
+    }
+
+    @Test
+    void deletingOneAccountRemovesOnlyItsOwnData() throws IOException {
+        seedSecondAccount();
+
+        var result = service.deleteAccount(1, true);
+
+        assertEquals("Konto", result.name());
+        assertEquals(1, count("account"));
+        for (String table : new String[] {"product", "import_batch", "cash_operation", "position_lot", "position_snapshot",
+                "cash_snapshot"}) {
+            assertEquals(1, count(table), table);
+        }
+        assertEquals(1, result.removed().get("account"));
+        assertEquals(1, result.removed().get("position_snapshot"));
+        // What is not tied to an account stays.
+        assertEquals(1, count("instrument"));
+        assertEquals(1, count("fx_rate"));
+        assertEquals(1, count("price_point"));
+        assertEquals(1, count("expense_purchase"));
+        assertTrue(hasSetting("dashboard.layout"));
+        // Scenarios stay; only the one that started from the removed import loses that link.
+        assertEquals(2, count("scenario"));
+        assertNull(startBatchOf(1));
+        assertEquals(2L, startBatchOf(2));
+        // Forms that remember accounts by number are dropped.
+        assertFalse(hasSetting("simulator.form"));
+        assertFalse(hasSetting("scenarios.cash"));
+        assertFalse(hasSetting("plan.form"));
+        assertEquals(1, safetyCopies());
+        assertNotNull(result.safetyCopy());
+    }
+
+    @Test
+    void deletingTheLastAccountEmptiesThePortfolioButKeepsTheInstrumentCards() {
+        service.deleteAccount(1, false);
+
+        for (String table : new String[] {"account", "product", "import_batch", "cash_operation", "position_lot",
+                "position_snapshot", "cash_snapshot"}) {
+            assertEquals(0, count(table), table);
+        }
+        assertEquals(1, count("instrument"));
+    }
+
+    @Test
+    void anAccountCanBeImportedAgainAfterItWasDeleted() {
+        service.deleteAccount(1, false);
+
+        exec("INSERT INTO account (id, xtb_number, name, type) VALUES (3, '111', 'Konto', 'STANDARD')",
+                "INSERT INTO import_batch (id, account_id, file_name, file_sha256, report_type, as_of, imported_at, status)"
+                        + " VALUES (3, 3, 'a.xlsx', 'abc', 'PLN', '2026-12-20', '2026-12-20T10:00:00Z', 'COMPLETED')");
+
+        assertEquals(1, count("account"));
+        assertEquals(1, count("import_batch"));
+    }
+
+    @Test
+    void deletingWithoutASafetyCopyWritesNone() throws IOException {
+        var result = service.deleteAccount(1, false);
+
+        assertNull(result.safetyCopy());
+        assertEquals(0, safetyCopies());
+    }
+
+    @Test
+    void deletingAnUnknownAccountChangesNothingAndWritesNoCopy() throws IOException {
+        assertThrows(java.util.NoSuchElementException.class, () -> service.deleteAccount(99, true));
+
+        assertEquals(1, count("account"));
+        assertEquals(0, safetyCopies());
+    }
+
     @Test
     void portfolioScopeRemovesImportedDataAndKeepsEverythingElse() throws IOException {
         var result = service.clear(Set.of(Scope.PORTFOLIO), true);

@@ -144,7 +144,7 @@ export default function InstrumentDialog({ instrumentId, onClose, onSaved }: Pro
                   Wybierz obraz…
                 </button>
                 {instrument.hasImage && (
-                  <button className="btn ghost" onClick={removeImage}>
+                  <button className="btn remove" onClick={removeImage}>
                     Usuń obraz
                   </button>
                 )}

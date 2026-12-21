@@ -25,6 +25,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.TreeMap;
 import pl.richplanner.domain.budget.ReceiptCsvParser;
+import pl.richplanner.domain.budget.ReceiptFileName;
 import pl.richplanner.infra.db.Database;
 import pl.richplanner.infra.db.Jdbc;
 
@@ -64,11 +65,14 @@ public final class ExpenseService {
             List<String> warnings,
             List<String> errors,
             BigDecimal total,
-            Duplicate duplicate) {}
+            Duplicate duplicate,
+            LocalDate suggestedDate,
+            String suggestedStore) {}
 
-    /** Reads and checks a file without storing anything. */
+    /** Reads and checks a file without storing anything. The day and shop are only guesses from the file name. */
     public Preview preview(Path file) {
         Loaded loaded = load(file);
+        ReceiptFileName.Hints hints = ReceiptFileName.from(file.getFileName().toString(), LocalDate.now(clock));
         return new Preview(
                 file.getFileName().toString(),
                 loaded.encoding(),
@@ -78,7 +82,9 @@ public final class ExpenseService {
                 loaded.warnings(),
                 loaded.parsed().errors(),
                 loaded.parsed().total(),
-                duplicateOf(loaded.sha256()).orElse(null));
+                duplicateOf(loaded.sha256()).orElse(null),
+                hints.date(),
+                hints.store());
     }
 
     private record Loaded(ReceiptCsvParser.Parsed parsed, String encoding, String sha256, List<String> warnings) {}
@@ -226,6 +232,92 @@ public final class ExpenseService {
         return result;
     }
 
+    /** How far back the average of the everyday spending reaches. The current month always counts, in full. */
+    public enum Period {
+        /** Only the current month, as far as it has gone. */
+        THIS_MONTH(1),
+        LAST_2(2),
+        LAST_3(3),
+        LAST_6(6),
+        LAST_12(12),
+        /** From the month of the first purchase. */
+        ALL(Integer.MAX_VALUE),
+        /** A number of months chosen by the user (1 to 120). */
+        CUSTOM(0);
+
+        private final int months;
+
+        Period(int months) {
+            this.months = months;
+        }
+    }
+
+    /**
+     * @param months         calendar months the average is taken over, including months without any purchase; 0 when
+     *                       nothing was stored
+     * @param from           first month of that window (2026-08), or null
+     * @param to             last month of that window (the current one), or null
+     * @param monthlyTotal   average spending per month
+     * @param categories     the same per category, largest first
+     */
+    public record Average(int months, String from, String to, BigDecimal monthlyTotal, List<CategoryTotal> categories) {}
+
+    /**
+     * Average monthly everyday spending, so it can be counted in the household budget. The window ends with the
+     * current month and never reaches back before the first stored purchase, so months before the user started
+     * keeping receipts do not water the average down. A month in the window with no purchases counts as zero.
+     */
+    public Average average(Period period) {
+        return average(period, null);
+    }
+
+    /** Longest custom window, in months. */
+    public static final int MAX_CUSTOM_MONTHS = 120;
+
+    /** @param customMonths how many months back, counting the current one; used only with {@link Period#CUSTOM} */
+    public Average average(Period period, Integer customMonths) {
+        if (period == null) {
+            throw new IllegalArgumentException("Wybierz okres, z którego liczyć średnią.");
+        }
+        int back = period.months;
+        if (period == Period.CUSTOM) {
+            if (customMonths == null || customMonths < 1 || customMonths > MAX_CUSTOM_MONTHS) {
+                throw new IllegalArgumentException("Liczba miesięcy musi być od 1 do " + MAX_CUSTOM_MONTHS + ".");
+            }
+            back = customMonths;
+        }
+        YearMonth current = YearMonth.now(clock);
+        List<MonthSummary> stored = months().stream().filter(m -> !YearMonth.parse(m.month()).isAfter(current)).toList();
+        if (stored.isEmpty()) {
+            return new Average(0, null, null, BigDecimal.ZERO.setScale(2), List.of());
+        }
+        YearMonth first = stored.stream().map(m -> YearMonth.parse(m.month())).min(Comparator.naturalOrder()).orElseThrow();
+        YearMonth start = period == Period.ALL ? first : YearMonth.from(current.minusMonths(back - 1L));
+        if (start.isBefore(first)) {
+            start = first;
+        }
+        YearMonth window = start;
+        int count = (int) (java.time.temporal.ChronoUnit.MONTHS.between(start, current) + 1);
+
+        Map<String, BigDecimal> sums = new LinkedHashMap<>();
+        for (MonthSummary month : stored) {
+            if (YearMonth.parse(month.month()).isBefore(window)) {
+                continue;
+            }
+            for (CategoryTotal category : month.categories()) {
+                sums.merge(category.name(), category.total(), BigDecimal::add);
+            }
+        }
+        BigDecimal divisor = BigDecimal.valueOf(count);
+        List<CategoryTotal> categories = sums.entrySet().stream()
+                .map(e -> new CategoryTotal(e.getKey(), e.getValue().divide(divisor, 2, java.math.RoundingMode.HALF_UP)))
+                .sorted(Comparator.comparing(CategoryTotal::total).reversed().thenComparing(CategoryTotal::name))
+                .toList();
+        // the total is the sum of the rounded parts, so the lines of the budget always add up to it
+        BigDecimal total = categories.stream().map(CategoryTotal::total).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+        return new Average(count, start.toString(), current.toString(), total, categories);
+    }
+
     public record ItemRow(String name, String category, BigDecimal unitPrice, BigDecimal quantity, BigDecimal total) {}
 
     public record PurchaseView(long id, String purchasedOn, String store, String fileName, BigDecimal total, List<ItemRow> items) {}
@@ -265,6 +357,24 @@ public final class ExpenseService {
             }
             return result;
         });
+    }
+
+    /** Removes every purchase of one month (2026-10) with its items. Returns how many purchases went. */
+    public int deleteMonth(String month) {
+        YearMonth parsed;
+        try {
+            parsed = YearMonth.parse(month == null ? "" : month.strip());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Podaj miesiąc w postaci 2026-10.");
+        }
+        int removed = database.withConnection(connection -> Jdbc.update(
+                connection,
+                "DELETE FROM expense_purchase WHERE purchased_on BETWEEN ? AND ?",
+                parsed.atDay(1).toString(), parsed.atEndOfMonth().toString()));
+        if (removed == 0) {
+            throw new NoSuchElementException("W tym miesiącu nie ma zapisanych zakupów.");
+        }
+        return removed;
     }
 
     public void delete(long purchaseId) {

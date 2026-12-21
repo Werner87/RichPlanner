@@ -591,6 +591,9 @@ export type ExpensePreview = {
   total: string;
   /** Set when a file with exactly this content was stored before. */
   duplicate: { purchaseId: number; purchasedOn: string; store: string | null } | null;
+  /** Guessed from the file name; null when the name says nothing usable. */
+  suggestedDate: string | null;
+  suggestedStore: string | null;
 };
 
 export type ExpenseImport = { path: string; date: string; store: string; category: string; confirmDuplicate: boolean };
@@ -618,3 +621,22 @@ export const importExpenses = (body: ExpenseImport) => send<ExpenseStored>('POST
 export const fetchExpenseMonths = () => send<ExpenseMonth[]>('GET', '/api/expenses/months');
 export const fetchExpenseMonth = (month: string) => send<ExpensePurchase[]>('POST', '/api/expenses/month', { month });
 export const deleteExpensePurchase = (id: number) => send<void>('DELETE', `/api/expenses/purchases/${id}`);
+export type ExpensePeriod = 'THIS_MONTH' | 'LAST_2' | 'LAST_3' | 'LAST_6' | 'LAST_12' | 'ALL' | 'CUSTOM';
+
+/** Average monthly everyday spending over a window of calendar months; months without purchases count as zero. */
+export type ExpenseAverage = {
+  months: number;
+  from: string | null;
+  to: string | null;
+  monthlyTotal: string;
+  categories: { name: string; total: string }[];
+};
+
+/** \months\ is read only with the CUSTOM period (1 to 120). */
+export const fetchExpenseAverage = (period: ExpensePeriod, months?: number) =>
+  send<ExpenseAverage>('POST', '/api/expenses/average', period === 'CUSTOM' ? { period, months } : { period });
+export const deleteExpenseMonth = (month: string) => send<void>('DELETE', `/api/expenses/months/${month}`);
+export type AccountRemoval = { name: string; removed: Record<string, number>; safetyCopy: string | null };
+
+/** Removes the account with everything imported for it. A safety copy is written first unless told otherwise. */
+export const deleteAccount = (id: number) => send<AccountRemoval>('DELETE', `/api/accounts/${id}`);

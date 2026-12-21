@@ -330,7 +330,7 @@ export default function SimulatorPage({ onNavigate }: Props) {
                   </select>
                 </Field>
               )}
-              <button className="btn ghost" onClick={() => update('events', form.events.filter((e) => e.id !== event.id))}>
+              <button className="btn remove" onClick={() => update('events', form.events.filter((e) => e.id !== event.id))}>
                 Usuń
               </button>
             </div>

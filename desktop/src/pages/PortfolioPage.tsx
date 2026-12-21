@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Help from '../help/Help';
-import { fetchPortfolio, type AccountView, type Portfolio } from '../api';
+import { deleteAccount, fetchPortfolio, type AccountView, type Portfolio } from '../api';
 import { fmtDate, fmtMoney, fmtPercent, fmtQuantity, isZero, signClass } from '../format';
+import Notice from '../components/Notice';
 import Tile from '../components/Tile';
 import InstrumentDialog from './InstrumentDialog';
 
@@ -12,6 +13,9 @@ export default function PortfolioPage({ onNavigate }: Props) {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openInstrument, setOpenInstrument] = useState<number | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     fetchPortfolio()
@@ -20,6 +24,29 @@ export default function PortfolioPage({ onNavigate }: Props) {
   }, []);
 
   useEffect(reload, [reload]);
+
+  const remove = async (account: AccountView) => {
+    const sure = window.confirm(
+      `Usunąć konto „${account.name}” razem ze wszystkim, co zaimportowano z jego raportów: operacjami, pozycjami i wycenami? ` +
+        'Przed usunięciem aplikacja zapisze kopię awaryjną w folderze „backups-auto”, z której można przywrócić dane na ekranie „Kopia zapasowa”. ' +
+        'Karty instrumentów, notowania i scenariusze zostają, a zapisane formularze Symulatora, planu i wolnych środków wrócą do ustawień domyślnych.',
+    );
+    if (!sure) {
+      return;
+    }
+    setRemoving(true);
+    setRemoveError(null);
+    setDone(null);
+    try {
+      const result = await deleteAccount(account.id);
+      setDone(`Usunięto konto „${result.name}”.${result.safetyCopy ? ' Kopia awaryjna została zapisana.' : ''}`);
+      reload();
+    } catch (e) {
+      setRemoveError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRemoving(false);
+    }
+  };
 
   if (error) {
     return <p className="fail">{error}</p>;
@@ -30,6 +57,7 @@ export default function PortfolioPage({ onNavigate }: Props) {
   if (portfolio.accounts.length === 0) {
     return (
       <div className="card empty">
+        {done && <Notice kind="ok" where="Portfolio">{done}</Notice>}
         <h2>Brak danych</h2>
         <p className="muted">Portfel jest pusty. Zaimportuj raport z XTB (.xlsx albo .zip), a pojawią się tu pozycje i gotówka.</p>
         <button className="btn primary" onClick={() => onNavigate('import')}>
@@ -65,8 +93,17 @@ export default function PortfolioPage({ onNavigate }: Props) {
         </p>
       )}
 
+      {done && <Notice kind="ok" where="Portfolio">{done}</Notice>}
+      {removeError && <Notice kind="fail" where="Portfolio">{removeError}</Notice>}
+
       {portfolio.accounts.map((account) => (
-        <AccountSection key={account.id} account={account} onOpenInstrument={setOpenInstrument} />
+        <AccountSection
+          key={account.id}
+          account={account}
+          onOpenInstrument={setOpenInstrument}
+          onRemove={() => remove(account)}
+          removing={removing}
+        />
       ))}
 
       {openInstrument !== null && (
@@ -79,9 +116,13 @@ export default function PortfolioPage({ onNavigate }: Props) {
 function AccountSection({
   account,
   onOpenInstrument,
+  onRemove,
+  removing,
 }: {
   account: AccountView;
   onOpenInstrument: (id: number) => void;
+  onRemove: () => void;
+  removing: boolean;
 }) {
   return (
     <section className="card">
@@ -92,6 +133,9 @@ function AccountSection({
         <span className="muted small">
           konto {account.xtbNumber} · wycena z {fmtDate(account.asOf)}
         </span>
+        <button className="btn remove small-btn" disabled={removing} onClick={onRemove}>
+          Usuń konto
+        </button>
       </header>
 
       <div className="mini-stats">
