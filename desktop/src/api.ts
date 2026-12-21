@@ -591,6 +591,9 @@ export type ExpensePreview = {
   total: string;
   /** Set when a file with exactly this content was stored before. */
   duplicate: { purchaseId: number; purchasedOn: string; store: string | null } | null;
+  /** Guessed from the file name; null when the name says nothing usable. */
+  suggestedDate: string | null;
+  suggestedStore: string | null;
 };
 
 export type ExpenseImport = { path: string; date: string; store: string; category: string; confirmDuplicate: boolean };

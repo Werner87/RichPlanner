@@ -60,6 +60,18 @@ class ExpenseServiceTest {
     }
 
     @Test
+    void previewSuggestsTheDayAndShopFromTheFileName() throws IOException {
+        ExpenseService.Preview named = service.preview(file("paragon-carrefour-2026-10-16.csv", SAMPLE));
+        assertEquals(java.time.LocalDate.of(2026, 10, 16), named.suggestedDate());
+        assertEquals("Carrefour", named.suggestedStore());
+
+        ExpenseService.Preview plain = service.preview(file("a.csv", SAMPLE));
+        assertNull(plain.suggestedDate());
+        assertNull(plain.suggestedStore());
+        assertTrue(plain.errors().isEmpty());
+    }
+
+    @Test
     void importStoresThePurchaseAndItShowsUpInItsMonth() throws IOException {
         ExpenseService.Stored stored = service.importFile(
                 file("a.csv", SAMPLE), new ImportRequest("2026-10-16", "Sklep testowy", "Jedzenie", false));

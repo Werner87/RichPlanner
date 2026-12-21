@@ -49,6 +49,7 @@ export default function ExpensesSection() {
   const [store, setStore] = useState('');
   const [category, setCategory] = useState<string>('Jedzenie');
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
+  const [guessed, setGuessed] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,9 +80,14 @@ export default function ExpensesSection() {
     }
     setBusy(true);
     try {
-      setPreview(await previewExpenses(chosen));
+      const result = await previewExpenses(chosen);
+      setPreview(result);
       setPath(chosen);
       setConfirmDuplicate(false);
+      // The file name may say when and where; when it does not, the defaults stay and nothing is reported.
+      setDate(result.suggestedDate ?? today());
+      setStore(result.suggestedStore ?? '');
+      setGuessed(result.suggestedDate !== null || result.suggestedStore !== null);
     } catch (e) {
       setPreview(null);
       setError(e instanceof Error ? e.message : String(e));
@@ -209,6 +215,7 @@ export default function ExpensesSection() {
             </div>
           )}
 
+          {guessed && <p className="muted small">Datę lub sklep podpowiedziano z nazwy pliku. Sprawdź je przed zapisem.</p>}
           <div className="expense-fields">
             <label className="sim-field">
               <span>Data zakupów</span>

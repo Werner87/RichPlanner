@@ -25,6 +25,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.TreeMap;
 import pl.richplanner.domain.budget.ReceiptCsvParser;
+import pl.richplanner.domain.budget.ReceiptFileName;
 import pl.richplanner.infra.db.Database;
 import pl.richplanner.infra.db.Jdbc;
 
@@ -64,11 +65,14 @@ public final class ExpenseService {
             List<String> warnings,
             List<String> errors,
             BigDecimal total,
-            Duplicate duplicate) {}
+            Duplicate duplicate,
+            LocalDate suggestedDate,
+            String suggestedStore) {}
 
-    /** Reads and checks a file without storing anything. */
+    /** Reads and checks a file without storing anything. The day and shop are only guesses from the file name. */
     public Preview preview(Path file) {
         Loaded loaded = load(file);
+        ReceiptFileName.Hints hints = ReceiptFileName.from(file.getFileName().toString(), LocalDate.now(clock));
         return new Preview(
                 file.getFileName().toString(),
                 loaded.encoding(),
@@ -78,7 +82,9 @@ public final class ExpenseService {
                 loaded.warnings(),
                 loaded.parsed().errors(),
                 loaded.parsed().total(),
-                duplicateOf(loaded.sha256()).orElse(null));
+                duplicateOf(loaded.sha256()).orElse(null),
+                hints.date(),
+                hints.store());
     }
 
     private record Loaded(ReceiptCsvParser.Parsed parsed, String encoding, String sha256, List<String> warnings) {}
