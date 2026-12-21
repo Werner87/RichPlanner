@@ -372,6 +372,10 @@ class LocalApiServerTest {
         var average = json(call("POST", "/api/expenses/average", Map.of("period", "ALL")));
         assertEquals("2026-10", average.get("from").asText());
         assertEquals("Jedzenie", average.get("categories").get(0).get("name").asText());
+        assertEquals(200, call("POST", "/api/expenses/average", Map.of("period", "THIS_MONTH")).statusCode());
+        assertEquals(200, call("POST", "/api/expenses/average", Map.of("period", "CUSTOM", "months", 4)).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "CUSTOM")).statusCode());
+        assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "CUSTOM", "months", 0)).statusCode());
         assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "WSZYSTKO")).statusCode());
         assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "")).statusCode());
 

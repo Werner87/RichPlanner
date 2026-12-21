@@ -26,17 +26,29 @@ const SETTING_KEY = 'budget.data';
 /** One line as typed. An empty name and amount means the line is still blank and is ignored. */
 type LineForm = { id: string; name: string; category: string; amount: string; frequency: BudgetFrequency };
 /** Whether the average of the everyday spending (stored purchases) is counted among the expenses, and over what period. */
-type DailyForm = { include: boolean; period: ExpensePeriod };
+type DailyForm = { include: boolean; period: ExpensePeriod; /** typed by hand, used only with the CUSTOM period */ months: string };
 type BudgetForm = { incomes: LineForm[]; expenses: LineForm[]; daily: DailyForm };
 
-const PERIODS: { value: ExpensePeriod; label: string }[] = [
-  { value: 'LAST_3', label: 'Ostatnie 3 miesiące' },
-  { value: 'LAST_6', label: 'Ostatnie 6 miesięcy' },
-  { value: 'LAST_12', label: 'Ostatnie 12 miesięcy' },
+/** `months` is how far back the choice reaches, used to say so when the history of purchases is shorter. */
+const PERIODS: { value: ExpensePeriod; label: string; months?: number }[] = [
+  { value: 'THIS_MONTH', label: 'Tylko ten miesiąc', months: 1 },
+  { value: 'LAST_2', label: 'Ostatnie 2 miesiące', months: 2 },
+  { value: 'LAST_3', label: 'Ostatnie 3 miesiące', months: 3 },
+  { value: 'LAST_6', label: 'Ostatnie 6 miesięcy', months: 6 },
+  { value: 'LAST_12', label: 'Ostatnie 12 miesięcy', months: 12 },
   { value: 'ALL', label: 'Od pierwszych zakupów' },
+  { value: 'CUSTOM', label: 'Inna liczba miesięcy…' },
 ];
 
-const DEFAULT_DAILY: DailyForm = { include: true, period: 'LAST_3' };
+const MAX_CUSTOM_MONTHS = 120;
+
+/** The typed number of months when it is a whole number from 1 to 120, otherwise null. */
+const customMonths = (text: string): number | null => {
+  const value = Number(text.trim());
+  return Number.isInteger(value) && value >= 1 && value <= MAX_CUSTOM_MONTHS ? value : null;
+};
+
+const DEFAULT_DAILY: DailyForm = { include: true, period: 'LAST_3', months: '4' };
 const EMPTY: BudgetForm = { incomes: [], expenses: [], daily: DEFAULT_DAILY };
 
 const newLine = (category = ''): LineForm => ({ id: String(Date.now() + Math.random()), name: '', category, amount: '', frequency: 'MONTHLY' });
@@ -51,7 +63,11 @@ function parse(stored: string | null): BudgetForm {
     return {
       incomes: value.incomes ?? [],
       expenses: value.expenses ?? [],
-      daily: { include: value.daily?.include ?? DEFAULT_DAILY.include, period },
+      daily: {
+        include: value.daily?.include ?? DEFAULT_DAILY.include,
+        period,
+        months: typeof value.daily?.months === 'string' ? value.daily.months : DEFAULT_DAILY.months,
+      },
     };
   } catch {
     return EMPTY;
@@ -88,9 +104,12 @@ function toRequest(form: BudgetForm, average: ExpenseAverage | null): BudgetRequ
 const money = (value: number) => fmtMoney(String(value));
 
 /** What the summary does with the stored purchases, in words, so a zero or a small number is never a mystery. */
-function dailyNote(include: boolean, average: ExpenseAverage | null): string {
-  if (!include) {
+function dailyNote(daily: DailyForm, average: ExpenseAverage | null): string {
+  if (!daily.include) {
     return 'Zapisane zakupy nie wchodzą do podsumowania.';
+  }
+  if (daily.period === 'CUSTOM' && customMonths(daily.months) === null) {
+    return `Wpisz liczbę miesięcy od 1 do ${MAX_CUSTOM_MONTHS}. Do tego czasu zapisane zakupy nie są doliczane.`;
   }
   if (!average) {
     return 'Wczytywanie średniej…';
@@ -99,9 +118,16 @@ function dailyNote(include: boolean, average: ExpenseAverage | null): string {
     return 'Nie zapisano jeszcze żadnych zakupów, więc nic nie jest doliczane.';
   }
   const range = average.from === average.to ? monthLabel(average.to) : `${monthLabel(average.from)} – ${monthLabel(average.to)}`;
+  const what =
+    average.months === 1
+      ? `zakupy z miesiąca ${range}`
+      : `średnia z ${average.months} mies. (${range})`;
+  const asked = daily.period === 'CUSTOM' ? customMonths(daily.months) : PERIODS.find((p) => p.value === daily.period)?.months;
+  const shorter = asked !== undefined && asked !== null && average.months < asked;
   return (
-    `Doliczane do wydatków: ${fmtMoney(average.monthlyTotal)} miesięcznie, średnia z ${average.months} mies. (${range}). ` +
-    'Miesiące bez zakupów liczą się jako zero, a bieżący miesiąc w całości, nawet jeśli jeszcze trwa.'
+    `Doliczane do wydatków: ${fmtMoney(average.monthlyTotal)} miesięcznie, ${what}. ` +
+    'Miesiące bez zakupów liczą się jako zero, a bieżący miesiąc w całości, nawet jeśli jeszcze trwa.' +
+    (shorter ? ` Okres jest krótszy niż wybrany, bo pierwsze zakupy zapisano dopiero w ${monthLabel(average.from)}.` : '')
   );
 }
 
@@ -130,10 +156,19 @@ export default function BudgetPage() {
     if (!loaded) {
       return;
     }
-    fetchExpenseAverage(form.daily.period)
-      .then(setAverage)
+    const months = customMonths(form.daily.months);
+    if (form.daily.period === 'CUSTOM' && months === null) {
+      // a half-typed number: nothing is counted until it is a valid one, and the note under the field says so
+      setAverage(null);
+      return;
+    }
+    fetchExpenseAverage(form.daily.period, months ?? undefined)
+      .then((result) => {
+        setAverage(result);
+        setError(null);
+      })
       .catch((e: Error) => setError(e.message));
-  }, [loaded, form.daily.period, purchasesVersion]);
+  }, [loaded, form.daily.period, form.daily.months, purchasesVersion]);
 
   useEffect(() => {
     if (!loaded) {
@@ -204,7 +239,7 @@ export default function BudgetPage() {
               <option value="YEARLY">Raz w roku</option>
             </select>
           </label>
-          <button className="btn ghost" onClick={() => remove(kind, line.id)}>
+          <button className="btn remove" onClick={() => remove(kind, line.id)}>
             Usuń
           </button>
         </div>
@@ -243,18 +278,33 @@ export default function BudgetPage() {
             <span>Wliczaj do wydatków średnią miesięczną z zapisanych zakupów (sekcja „Wydatki codzienne” niżej)</span>
           </label>
           {form.daily.include && (
-            <label className="sim-field">
-              <span>Średnia z okresu</span>
-              <select value={form.daily.period} onChange={(e) => change({ ...form, daily: { ...form.daily, period: e.target.value as ExpensePeriod } })}>
-                {PERIODS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="daily-period">
+              <label className="sim-field">
+                <span>Okres, z którego liczyć</span>
+                <select value={form.daily.period} onChange={(e) => change({ ...form, daily: { ...form.daily, period: e.target.value as ExpensePeriod } })}>
+                  {PERIODS.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.daily.period === 'CUSTOM' && (
+                <label className="sim-field">
+                  <span>Liczba miesięcy (1–{MAX_CUSTOM_MONTHS})</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={MAX_CUSTOM_MONTHS}
+                    step={1}
+                    value={form.daily.months}
+                    onChange={(e) => change({ ...form, daily: { ...form.daily, months: e.target.value } })}
+                  />
+                </label>
+              )}
+            </div>
           )}
-          <p className="muted small">{dailyNote(form.daily.include, average)}</p>
+          <p className="muted small">{dailyNote(form.daily, average)}</p>
         </div>
       </section>
 

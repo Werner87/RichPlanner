@@ -304,7 +304,7 @@ export default function ExpensesSection({ onChanged }: { onChanged?: () => void 
                   <button className="btn ghost" onClick={() => setOpen(month.month === open ? null : month.month)}>
                     {month.month === open ? 'Ukryj' : 'Pokaż'}
                   </button>
-                  <button className="btn ghost" onClick={() => removeMonth(month)}>
+                  <button className="btn remove" onClick={() => removeMonth(month)}>
                     Usuń
                   </button>
                 </td>
@@ -325,7 +325,7 @@ export default function ExpensesSection({ onChanged }: { onChanged?: () => void 
                 <span className="num">{fmtMoney(purchase.total)}</span>
                 <span className="muted small">{purchase.items.length} poz.</span>
                 <button
-                  className="btn ghost small-btn"
+                  className="btn remove small-btn"
                   onClick={(e) => {
                     // a button inside <summary> would also open or close the card
                     e.preventDefault();

@@ -621,7 +621,7 @@ export const importExpenses = (body: ExpenseImport) => send<ExpenseStored>('POST
 export const fetchExpenseMonths = () => send<ExpenseMonth[]>('GET', '/api/expenses/months');
 export const fetchExpenseMonth = (month: string) => send<ExpensePurchase[]>('POST', '/api/expenses/month', { month });
 export const deleteExpensePurchase = (id: number) => send<void>('DELETE', `/api/expenses/purchases/${id}`);
-export type ExpensePeriod = 'LAST_3' | 'LAST_6' | 'LAST_12' | 'ALL';
+export type ExpensePeriod = 'THIS_MONTH' | 'LAST_2' | 'LAST_3' | 'LAST_6' | 'LAST_12' | 'ALL' | 'CUSTOM';
 
 /** Average monthly everyday spending over a window of calendar months; months without purchases count as zero. */
 export type ExpenseAverage = {
@@ -632,5 +632,7 @@ export type ExpenseAverage = {
   categories: { name: string; total: string }[];
 };
 
-export const fetchExpenseAverage = (period: ExpensePeriod) => send<ExpenseAverage>('POST', '/api/expenses/average', { period });
+/** \months\ is read only with the CUSTOM period (1 to 120). */
+export const fetchExpenseAverage = (period: ExpensePeriod, months?: number) =>
+  send<ExpenseAverage>('POST', '/api/expenses/average', period === 'CUSTOM' ? { period, months } : { period });
 export const deleteExpenseMonth = (month: string) => send<void>('DELETE', `/api/expenses/months/${month}`);

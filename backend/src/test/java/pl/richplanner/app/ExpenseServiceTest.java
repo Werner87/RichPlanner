@@ -224,7 +224,7 @@ class ExpenseServiceTest {
         buy("a.csv", "2026-10-05", "Jedzenie", "300,00");
 
         for (ExpenseService.Period period : ExpenseService.Period.values()) {
-            ExpenseService.Average average = service.average(period);
+            ExpenseService.Average average = service.average(period, 12);
             assertEquals(1, average.months(), period.name());
             assertEquals(d("300.00"), average.monthlyTotal(), period.name());
         }
@@ -256,6 +256,50 @@ class ExpenseServiceTest {
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         assertEquals(0, average.monthlyTotal().compareTo(parts));
         assertThrows(IllegalArgumentException.class, () -> service.average(null));
+    }
+
+    @Test
+    void averageCanCoverOnlyThisMonthOrTheLastTwoOrACustomNumberOfMonths() throws IOException {
+        // the clock is in October 2026
+        buy("a.csv", "2026-08-10", "Jedzenie", "90,00");
+        buy("b.csv", "2026-09-10", "Jedzenie", "60,00");
+        buy("c.csv", "2026-10-10", "Transport", "30,00");
+
+        ExpenseService.Average thisMonth = service.average(ExpenseService.Period.THIS_MONTH);
+        assertEquals(1, thisMonth.months());
+        assertEquals("2026-10", thisMonth.from());
+        assertEquals(d("30.00"), thisMonth.monthlyTotal());
+        assertEquals("Transport", thisMonth.categories().get(0).name());
+
+        ExpenseService.Average lastTwo = service.average(ExpenseService.Period.LAST_2);
+        assertEquals(2, lastTwo.months());
+        assertEquals("2026-09", lastTwo.from());
+        assertEquals(d("45.00"), lastTwo.monthlyTotal());
+
+        ExpenseService.Average custom = service.average(ExpenseService.Period.CUSTOM, 3);
+        assertEquals(3, custom.months());
+        assertEquals(d("60.00"), custom.monthlyTotal());
+        assertEquals(1, service.average(ExpenseService.Period.CUSTOM, 1).months());
+        // a window longer than the history is cut at the first purchase
+        assertEquals(3, service.average(ExpenseService.Period.CUSTOM, 120).months());
+    }
+
+    @Test
+    void thisMonthIsZeroWhenNothingWasBoughtThisMonth() throws IOException {
+        buy("a.csv", "2026-08-10", "Jedzenie", "90,00");
+
+        ExpenseService.Average average = service.average(ExpenseService.Period.THIS_MONTH);
+
+        assertEquals(1, average.months());
+        assertEquals(0, average.monthlyTotal().signum());
+        assertTrue(average.categories().isEmpty());
+    }
+
+    @Test
+    void aCustomPeriodNeedsASensibleNumberOfMonths() {
+        for (Integer months : new Integer[] {null, 0, -1, ExpenseService.MAX_CUSTOM_MONTHS + 1}) {
+            assertThrows(IllegalArgumentException.class, () -> service.average(ExpenseService.Period.CUSTOM, months));
+        }
     }
 
     @Test

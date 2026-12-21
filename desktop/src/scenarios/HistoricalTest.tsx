@@ -556,7 +556,7 @@ export default function HistoricalTest({ onNavigate }: Props) {
                     <td className="num">{series.count}</td>
                     <td>{fmtDateTime(series.fetchedAt)}</td>
                     <td className="num">
-                      <button className="btn ghost small-btn" disabled={busy !== null} onClick={() => remove(series)}>
+                      <button className="btn remove small-btn" disabled={busy !== null} onClick={() => remove(series)}>
                         Usuń
                       </button>
                     </td>

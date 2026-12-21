@@ -20,7 +20,7 @@ final class ExpenseRoutes {
 
     record MonthBody(String month) {}
 
-    record AverageBody(String period) {}
+    record AverageBody(String period, Integer months) {}
 
     void register(Router router) {
         router.add("POST", "/api/expenses/preview",
@@ -35,14 +35,15 @@ final class ExpenseRoutes {
         router.add("POST", "/api/expenses/month",
                 request -> ApiResponse.json(service.month(request.body(MonthBody.class).month())));
         router.add("POST", "/api/expenses/average", request -> {
-            String name = request.body(AverageBody.class).period();
+            AverageBody body = request.body(AverageBody.class);
+            String name = body.period();
             ExpenseService.Period period;
             try {
                 period = ExpenseService.Period.valueOf(name == null ? "" : name.strip());
             } catch (IllegalArgumentException e) {
-                throw new ApiException(400, "Nieznany okres. Dozwolone: LAST_3, LAST_6, LAST_12, ALL.");
+                throw new ApiException(400, "Nieznany okres. Dozwolone: THIS_MONTH, LAST_2, LAST_3, LAST_6, LAST_12, ALL, CUSTOM.");
             }
-            return ApiResponse.json(service.average(period));
+            return ApiResponse.json(service.average(period, body.months()));
         });
         router.add("DELETE", "/api/expenses/months/{month}", request -> {
             service.deleteMonth(request.pathParams().get("month"));
