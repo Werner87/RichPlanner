@@ -379,6 +379,7 @@ class LocalApiServerTest {
         assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "WSZYSTKO")).statusCode());
         assertEquals(400, call("POST", "/api/expenses/average", Map.of("period", "")).statusCode());
 
+        assertEquals(404, call("DELETE", "/api/accounts/999", null).statusCode());
         assertEquals(204, call("DELETE", "/api/expenses/months/2026-10", null).statusCode());
         assertEquals(404, call("DELETE", "/api/expenses/months/2026-10", null).statusCode());
         assertEquals(400, call("DELETE", "/api/expenses/months/abc", null).statusCode());

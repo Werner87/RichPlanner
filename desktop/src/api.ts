@@ -636,3 +636,7 @@ export type ExpenseAverage = {
 export const fetchExpenseAverage = (period: ExpensePeriod, months?: number) =>
   send<ExpenseAverage>('POST', '/api/expenses/average', period === 'CUSTOM' ? { period, months } : { period });
 export const deleteExpenseMonth = (month: string) => send<void>('DELETE', `/api/expenses/months/${month}`);
+export type AccountRemoval = { name: string; removed: Record<string, number>; safetyCopy: string | null };
+
+/** Removes the account with everything imported for it. A safety copy is written first unless told otherwise. */
+export const deleteAccount = (id: number) => send<AccountRemoval>('DELETE', `/api/accounts/${id}`);

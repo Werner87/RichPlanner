@@ -16,7 +16,15 @@ final class DataResetRoutes {
 
     record ClearBody(List<String> scopes, Boolean keepSafetyCopy) {}
 
+    record RemoveAccountBody(Boolean keepSafetyCopy) {}
+
     void register(Router router) {
+        router.add("DELETE", "/api/accounts/{id}", request -> {
+            // the body is optional: without it a safety copy is written first
+            RemoveAccountBody body = request.body().length == 0 ? new RemoveAccountBody(null) : request.body(RemoveAccountBody.class);
+            boolean keep = body.keepSafetyCopy() == null || body.keepSafetyCopy();
+            return ApiResponse.json(service.deleteAccount(request.id("id"), keep));
+        });
         router.add("POST", "/api/data/clear", request -> {
             ClearBody body = request.body(ClearBody.class);
             if (body.scopes() == null || body.scopes().isEmpty()) {
