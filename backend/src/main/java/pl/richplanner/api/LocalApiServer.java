@@ -31,7 +31,7 @@ import pl.richplanner.infra.xlsx.XtbReportParser;
 public final class LocalApiServer {
 
     public static final String TOKEN_HEADER = "X-RichPlanner-Token";
-    public static final String VERSION = "0.2.2";
+    public static final String VERSION = "0.3.0";
 
     private static final int MAX_BODY_BYTES = 1024 * 1024;
 
