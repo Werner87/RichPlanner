@@ -1,0 +1,106 @@
+# Builds the Windows installer and publishes it as a GitHub release, which is where the app looks for updates.
+#
+#   Release:   push a tag vX.Y.Z whose number matches package.json, pom.xml and LocalApiServer.VERSION.
+#   Test run:  start this workflow by hand (Actions > Release > Run workflow): it builds the installer and keeps it as
+#              a build artifact for a few days, and publishes nothing.
+#
+# The build job only reads the repository; the token that can create a release exists only in the publish job.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Installer build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check version numbers
+        shell: pwsh
+        run: |
+          $app = (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
+          $pom = [regex]::Match((Get-Content backend/pom.xml -Raw), '<version>(\d+\.\d+\.\d+)</version>').Groups[1].Value
+          $api = [regex]::Match((Get-Content backend/src/main/java/pl/richplanner/api/LocalApiServer.java -Raw), 'VERSION = "([^"]+)"').Groups[1].Value
+          Write-Host "package.json=$app pom.xml=$pom LocalApiServer=$api ref=$env:GITHUB_REF_NAME"
+          if ($app -ne $pom -or $app -ne $api) { throw 'Version numbers differ between package.json, pom.xml and LocalApiServer.java.' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$app") { throw "Tag $env:GITHUB_REF_NAME does not match version $app." }
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Backend (tests and jar)
+        working-directory: backend
+        run: mvn -B -ntp package
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm ci
+
+      # UI build, Java runtime (jlink), installer, and the check that the uninstaller list matches the package.
+      - name: Build installer
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer
+          path: |
+            desktop/release/RichPlanner-Setup-*.exe
+            desktop/release/RichPlanner-Setup-*.exe.blockmap
+            desktop/release/latest.yml
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 30 || 3 }}
+
+  publish:
+    name: Publish release
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: release
+
+      # The updater trusts the hash in latest.yml, so make sure it describes the file that is about to be published.
+      - name: Check latest.yml against the installer
+        run: |
+          exe=$(ls release/RichPlanner-Setup-*.exe | grep -v blockmap | head -n 1)
+          hash=$(openssl dgst -sha512 -binary "$exe" | base64 -w0)
+          grep -q "sha512: $hash" release/latest.yml || { echo "latest.yml does not match $exe"; exit 1; }
+          echo "latest.yml matches $(basename "$exe")"
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* --verify-tag --title "RichPlanner ${TAG#v}" --generate-notes
